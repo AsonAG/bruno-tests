@@ -1,0 +1,29 @@
+meta {
+  name: 15 Get the Payment File
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseURL}}tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/payrunperiods/{{qsPeriodId}}/payouts/{{qsPayoutId}}/document
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payment file has content", function () {
+    expect(res.getBody().content).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  The payment file (pain.001) of the payout in step 10, for the bank - as JSON with the content in base64. Without the
+  header Accept: application/json the file is downloaded as it is.
+}

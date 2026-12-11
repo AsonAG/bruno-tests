@@ -1,0 +1,27 @@
+meta {
+  name: 9 Check the Payroll Control
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseURL}}tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/payrunperiods/open/controlling
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("no open controlling cases", function () {
+    const body = res.getBody() || {};
+    expect(body.companyControllingCases || []).to.have.length(0);
+    expect(body.employeeControllingCases || []).to.have.length(0);
+  });
+}
+
+docs {
+  The payroll control of the open month: the cases that must be checked before the month can be closed, per company and
+  per employee. Empty lists - the month can be closed.
+}

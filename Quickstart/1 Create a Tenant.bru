@@ -17,28 +17,18 @@ body:json {
 }
 
 script:pre-request {
-  // a second run: the tenant is there already - it is used, not created again
-  const base = bru.interpolate("{{baseURL}}").replace(/\/+$/, "");
-  const headers = { Authorization: "Bearer " + bru.getOauth2CredentialVar("$oauth2.credentials.access_token") };
-  const call = async (method, path, data) => {
-    try {
-      return await bru.sendRequest({ method, url: base + "/" + path, headers, data, timeout: 60000 });
-    } catch (e) {
-      return e && e.response ? e.response : { status: 0 };
-    }
-  };
-  const list = (r) => (r.status < 300 && r.data ? (Array.isArray(r.data) ? r.data : r.data.items || []) : []);
-  const identifier = (req.getBody() || {}).identifier || "Acme Group";
-  const existing = list(await call("GET", "tenants")).find((x) => x.identifier === identifier);
-  if (existing) {
-    bru.setVar("qsTenantId", existing.id);
-    console.log("tenant " + identifier + " exists already - used");
-    bru.runner.skipRequest();
-  }
+  // every run creates a tenant of its own: the name gets the date and time of the run
+  const body = req.getBody() || {};
+  const name = String(body.identifier || "Acme Group").replace(/ \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/, "");
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  req.setBody({ ...body, identifier: `${name} ${stamp}` });
 }
 
 script:post-response {
-  if (res.getStatus() < 300 && res.getBody() && res.getBody().id) bru.setVar("qsTenantId", res.getBody().id);
+  if (res.getStatus() < 300 && res.getBody() && res.getBody().id) {
+    bru.setVar("qsTenantId", res.getBody().id);
+    console.log("tenant: " + res.getBody().identifier);
+  }
 }
 
 tests {
@@ -48,5 +38,6 @@ tests {
 }
 
 docs {
-  Change the name 'Acme Group' in the body if you like, then send. A second run uses the tenant that is there already.
+  Creates a new tenant on every run - the name 'Acme Group' gets the date and time of the run (e.g. 'Acme Group
+  2026-12-10 14:35:12'). Change 'Acme Group' in the body if you like, then send.
 }

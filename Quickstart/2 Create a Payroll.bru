@@ -19,28 +19,6 @@ body:json {
   }
 }
 
-script:pre-request {
-  // a second run: the payroll is there already - it is used, not created again
-  const base = bru.interpolate("{{baseURL}}").replace(/\/+$/, "");
-  const headers = { Authorization: "Bearer " + bru.getOauth2CredentialVar("$oauth2.credentials.access_token") };
-  const call = async (method, path, data) => {
-    try {
-      return await bru.sendRequest({ method, url: base + "/" + path, headers, data, timeout: 60000 });
-    } catch (e) {
-      return e && e.response ? e.response : { status: 0 };
-    }
-  };
-  const list = (r) => (r.status < 300 && r.data ? (Array.isArray(r.data) ? r.data : r.data.items || []) : []);
-  const name = (req.getBody() || {}).name || "Acme Ltd";
-  const existing = list(await call("GET", "tenants/" + bru.getVar("qsTenantId") + "/payrolls")).find((x) => x.name === name);
-  if (existing) {
-    bru.setVar("qsPayrollId", existing.id);
-    bru.setVar("qsDivisionId", existing.divisionId);
-    console.log("payroll " + name + " exists already - used");
-    bru.runner.skipRequest();
-  }
-}
-
 script:post-response {
   // the simple payroll creates its division too
   if (res.getStatus() < 300 && res.getBody() && res.getBody().id) {
@@ -56,5 +34,6 @@ tests {
 }
 
 docs {
-  Change the name 'Acme Ltd' in the body if you like, then send. The payroll comes with a division of its own.
+  Change the name 'Acme Ltd' in the body if you like, then send. The payroll comes with a division of its own -
+  its first period starts with the accounting start date (January 2026).
 }

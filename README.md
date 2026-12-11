@@ -18,7 +18,8 @@ Prerequisites: the [Bruno app](https://www.usebruno.com/downloads) and a sandbox
 2. Send **Connect** (or run the whole collection) - no environment needs to be chosen, the sandbox is the default. Bruno opens the login of the sandbox - log in with your sandbox
    user. Bruno keeps the token and refreshes it, there is nothing to copy or configure.
 
-3. New to Ason? Run the folder **Quickstart** - the 6 steps of the Quickstart of the docs, up to the first payslip.
+3. New to Ason? Run the folder **Quickstart** - a tutorial through a whole month: a new tenant with company and
+   employee, the month calculated, the payroll control, the payout, the month closed and its documents.
 
 4. Run the collection (Runner) - or send any request on its own.
 
@@ -37,7 +38,7 @@ The folders run in an order that respects their dependencies:
 | # | Folder | What it does |
 | --- | --- | --- |
 | 1 | Connect | logs in |
-| 2 | Quickstart | the 6 steps of the [Quickstart](https://docs.asonpayroll.com/quickstart) of the docs: tenant, payroll, regulations, company data, employee, entry data - then the first payslip is ready. A second run uses tenant, payroll and employee that are there already |
+| 2 | Quickstart | a tutorial through a whole month: the 6 steps of the [Quickstart](https://docs.asonpayroll.com/quickstart) of the docs (tenant, payroll, regulations, company data, employee, entry data), then the missing accounts completed, the month calculated, the payroll control, the payout, the documents generated, the month closed, its documents, the payslip and the payment file. Every run creates a new tenant (the name gets the date and time of the run) |
 | 3 | Tenants | creates a throwaway tenant, changes and deletes it |
 | 4 | Users | creates a user, changes and deletes it |
 | 5 | User Memberships | membership and invitations of a user of their own, removed again |
@@ -59,7 +60,8 @@ created on the first run and reused by every later run.
 [release notes](https://docs.asonpayroll.com/release-notes): such data is corrected, not deleted). So every run leaves a
 division `BruTest-<run>`, the payrolls `BruTest-<run>` and `BruTestSimple-<run>` (with the division it creates for
 itself), an employee `brutest-<run>@example.org` and a copied wage type in the test payroll. Tenant, user, membership,
-invitations, task and webhook of the run are deleted again.
+invitations, task and webhook of the run are deleted again. The tenant of the Quickstart (`Acme Group <date time>`) stays
+with its closed month.
 
 **Assertions:** no request may answer with a server error (5xx). Requests on the objects of the run (create, update,
 delete, set, ...) must succeed (2xx). Where the API answers with a defined error, the test checks exactly that error
@@ -75,7 +77,7 @@ tenant that never ran a payrun - is skipped, the console says which id is missin
 | `collection.bru` | login (OAuth2 with PKCE, sandbox), the sandbox values as defaults, resolving the ids, the assertion "no server error" |
 | `environments/sandbox.bru` | the same values as an environment - to choose another tenant (`tenantIdentifier`, empty: the first one of your user) |
 | `Connect/` | the first request - it triggers the login |
-| `Quickstart/` | the 6 steps of the Quickstart of the docs |
+| `Quickstart/` | the tutorial through a whole month |
 | `<Folder>/*.bru` | one request per endpoint, named like the operation in the API Reference |
 
 The scripts run in the safe mode of Bruno (the default): calls of their own go through `bru.sendRequest` with the token
@@ -89,6 +91,7 @@ of the login, no npm modules, no files.
 | `CreatePayout` on a period without payrun | 400 "Payout without entries" - expected, the test payroll never ran a payrun |
 | `DELETE tenants/{id}` is slow | 33 DELETE statements over JOINs instead of over the TenantId, plus five retries on timeout |
 | 500 instead of 404 for an unknown id | `ArgumentOutOfRangeException` reaches the client |
+| `CH.AccountingDataKMU` has no accounts for the wage types 5100, 5110, 9544 and 9562 | the posting document has an error, the month can not be closed until the accounts are set - the Quickstart sets them in step 7 |
 
 Undocumented properties of the API:
 

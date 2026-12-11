@@ -1,0 +1,31 @@
+meta {
+  name: 13 Get the Documents
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseURL}}tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/payrunperiods/{{qsPeriodId}}/documents
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const documents = Array.isArray(res.getBody()) ? res.getBody() : (res.getBody() || {}).items || [];
+  if (documents.length) bru.setVar("qsDocumentId", documents[0].id);
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the month has documents", function () {
+    const documents = Array.isArray(res.getBody()) ? res.getBody() : res.getBody().items || [];
+    expect(documents.length).to.be.above(0);
+  });
+}
+
+docs {
+  The documents of the closed month: posting document, journal, payslips, ... The list has no content -
+  GetPayrunPeriodDocument gets one document with its content.
+}
