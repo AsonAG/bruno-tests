@@ -38,7 +38,7 @@ The folders run in an order that respects their dependencies:
 | # | Folder | What it does |
 | --- | --- | --- |
 | 1 | Connect | logs in |
-| 2 | Quickstart | a tutorial through a whole month: the 6 steps of the [Quickstart](https://docs.asonpayroll.com/quickstart) of the docs (tenant, payroll, regulations, company data, employee, entry data), then the missing accounts completed, the month calculated, the payroll control, the payout, the documents generated, the month closed, its documents, the payslip and the payment file. Every run creates a new tenant (the name gets the date and time of the run) |
+| 2 | Quickstart | a tutorial through a whole month: the 6 steps of the [Quickstart](https://docs.asonpayroll.com/quickstart) of the docs (tenant, payroll, regulations, company data, employee, entry data), then the missing accounts completed, the month calculated, the payroll control, the payout, the documents generated, the month closed, its documents, the payslip and the payment file. Every run creates a new tenant: the name of a tenant is unique on the whole server, so it gets the date and time of the run and a random code |
 | 3 | Tenants | creates a throwaway tenant, changes and deletes it |
 | 4 | Users | creates a user, changes and deletes it |
 | 5 | User Memberships | membership and invitations of a user of their own, removed again |
@@ -60,7 +60,7 @@ created on the first run and reused by every later run.
 [release notes](https://docs.asonpayroll.com/release-notes): such data is corrected, not deleted). So every run leaves a
 division `BruTest-<run>`, the payrolls `BruTest-<run>` and `BruTestSimple-<run>` (with the division it creates for
 itself), an employee `brutest-<run>@example.org` and a copied wage type in the test payroll. Tenant, user, membership,
-invitations, task and webhook of the run are deleted again. The tenant of the Quickstart (`Acme Group <date time>`) stays
+invitations, task and webhook of the run are deleted again. The tenant of the Quickstart (`Acme Group <date time> <code>`) stays
 with its closed month.
 
 **Assertions:** no request may answer with a server error (5xx). Requests on the objects of the run (create, update,
