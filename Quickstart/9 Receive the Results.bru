@@ -1,7 +1,7 @@
 meta {
-  name: 8 Calculate the Month
+  name: 9 Receive the Results
   type: http
-  seq: 8
+  seq: 9
 }
 
 get {
@@ -29,11 +29,11 @@ script:pre-request {
   };
   const list = (d) => (!d ? [] : Array.isArray(d) ? d : d.items || []);
   const payroll = `tenants/${bru.getVar("qsTenantId")}/payrolls/${bru.getVar("qsPayrollId")}`;
-
+  
   const open = list(await get(`${payroll}/payrunperiods`)).find((x) => x.periodStatus === "Open");
   if (!open) throw new Error("the payroll has no open period");
   bru.setVar("qsPeriodId", open.id);
-
+  
   // up to 10 minutes: the first calculation of a payroll takes a while
   for (let i = 0; i < 200; i++) {
     const period = await get(`${payroll}/payrunperiods/${open.id}`);
