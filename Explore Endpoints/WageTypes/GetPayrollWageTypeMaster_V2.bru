@@ -1,0 +1,23 @@
+meta {
+  name: GetPayrollWageTypeMaster_V2
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}v2/tenants/{{tenantId}}/payrolls/{{payrollId}}/wagetypes
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the wage type 5100 with the accounts of the test data", function () {
+    const wage = res.getBody().find((x) => x.wageTypeNumber === 5100);
+    expect(wage, "wage type 5100").to.exist;
+    expect(wage.isActive).to.equal(true);
+    expect(wage.accountAssignment).to.deep.equal({ debitAccountNumber: "1091", creditAccountNumber: "5845" });
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: 11 Close January
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/close
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  Closes January - February is open now. The closing stores the documents of the month in the background (next step).
+}

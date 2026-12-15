@@ -1,0 +1,22 @@
+meta {
+  name: GetWebhook
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/webhooks/{{createdWebhookId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the webhook of CreateWebhook", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdWebhookId"));
+    expect(b.payloadUrl).to.match(/^https:\/\/example\.org\/explore-endpoints/);
+  });
+}

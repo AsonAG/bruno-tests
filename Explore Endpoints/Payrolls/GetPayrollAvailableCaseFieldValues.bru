@@ -1,0 +1,30 @@
+meta {
+  name: GetPayrollAvailableCaseFieldValues
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/cases/values/periods?caseType=Company&caseFieldNames=CH.Swissdec.CompanyAddressCity&startDate=2026-01-01T00:00:00Z&endDate=2026-12-31T00:00:00Z
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseType: Company
+  caseFieldNames: CH.Swissdec.CompanyAddressCity
+  startDate: 2026-01-01T00:00:00Z
+  endDate: 2026-12-31T00:00:00Z
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the city of the company", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].caseFieldName).to.equal("CH.Swissdec.CompanyAddressCity");
+    expect(b[0].value).to.equal("Luzern");
+  });
+}

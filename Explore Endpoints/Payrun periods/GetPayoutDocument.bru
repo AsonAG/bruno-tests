@@ -1,0 +1,31 @@
+meta {
+  name: GetPayoutDocument
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/payouts/{{payoutId}}/document
+  body: none
+  auth: inherit
+}
+
+headers {
+  Accept: application/json
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payment file pain.001", function () {
+    const b = res.getBody();
+    expect(b.name).to.match(/^Payment file/);
+    expect(b.contentType).to.equal("application/xml");
+    expect(b.content).to.match(/^PD94bWwg/);
+  });
+}
+
+docs {
+  The payment file (pain.001) of the payout as JSON, the content base64 - without the header Accept: application/json the file is downloaded as it is.
+}

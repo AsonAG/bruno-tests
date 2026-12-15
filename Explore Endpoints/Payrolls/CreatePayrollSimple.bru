@@ -1,0 +1,47 @@
+meta {
+  name: CreatePayrollSimple
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/simple
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Explore simple",
+    "language": "German",
+    "accountingStartDate": "2026-01-01T00:00:00Z",
+    "culture": "de-CH"
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), name: `Explore simple ${code}` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) bru.setVar("createdPayrollDivisionId", b.divisionId);
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the payroll with a division of its own", function () {
+    const b = res.getBody();
+    expect(b.name).to.equal(req.getBody().name);
+    expect(b.accountingStartDate).to.equal("2026-01-01T00:00:00Z");
+    expect(b.divisionId).to.be.a("string").and.not.equal(bru.getVar("divisionId"));
+  });
+}
+
+docs {
+  Creates a payroll together with its division - the way of the Quickstart.
+}

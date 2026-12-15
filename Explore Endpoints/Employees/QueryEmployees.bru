@@ -1,0 +1,28 @@
+meta {
+  name: QueryEmployees
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees?divisionId={{divisionId}}&filter=lastName eq 'Page'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  divisionId: {{divisionId}}
+  filter: lastName eq 'Page'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("finds Allen Page in the division of the payroll", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("employeeId"));
+    expect(items[0].identifier).to.equal("Allen.Page@example.com");
+  });
+}

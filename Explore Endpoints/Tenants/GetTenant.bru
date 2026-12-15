@@ -1,0 +1,23 @@
+meta {
+  name: GetTenant
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the test tenant", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("tenantId"));
+    expect(b.identifier).to.equal(bru.getVar("tenantIdentifier"));
+    expect(b.status).to.equal("Active");
+  });
+}

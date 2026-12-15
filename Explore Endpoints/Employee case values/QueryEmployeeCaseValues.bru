@@ -1,0 +1,27 @@
+meta {
+  name: QueryEmployeeCaseValues
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}/cases?caseFieldName=CH.Swissdec.EmployeeEntryDate
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseFieldName: CH.Swissdec.EmployeeEntryDate
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the entry date of Allen Page", function () {
+    const b = res.getBody();
+    const values = Array.isArray(b) ? b : b.items;
+    expect(values).to.have.lengthOf(1);
+    expect(values[0].value).to.equal("2026-01-01");
+  });
+}

@@ -1,0 +1,27 @@
+meta {
+  name: GetCompanyCaseDocument
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/companycases/{{companyCaseValueId}}/documents/{{companyCaseDocumentId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the police with its content", function () {
+    const disposition = res.getHeader("content-disposition") || "";
+    expect(disposition).to.contain("filename=UVG_Police.txt;");
+    expect(res.getHeader("content-type")).to.contain("application/text");
+    expect(String(res.getBody()).slice(0, 11)).to.equal("Hello World");
+  });
+}
+
+docs {
+  The police UVG_Police.txt (the text 'Hello World') of the company data. Downloads the file as it is - with the header Accept: application/json the document comes as JSON (name, contentType, content in base64).
+}

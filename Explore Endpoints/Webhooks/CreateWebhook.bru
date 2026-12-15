@@ -1,0 +1,46 @@
+meta {
+  name: CreateWebhook
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/webhooks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "payloadUrl": "https://example.org/explore-endpoints",
+    "events": [
+      {
+        "$type": "TaskChanged"
+      }
+    ],
+    "hasSecret": false
+  }
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdWebhookId", b.id);
+    bru.setVar("createdWebhookCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the webhook of the body", function () {
+    const b = res.getBody();
+    expect(b.payloadUrl).to.equal("https://example.org/explore-endpoints");
+    expect(b.events.map((x) => x.$type)).to.deep.equal(["TaskChanged"]);
+  });
+}
+
+docs {
+  A webhook calls the payload URL on every event it has - here when a task is created or changed.
+}

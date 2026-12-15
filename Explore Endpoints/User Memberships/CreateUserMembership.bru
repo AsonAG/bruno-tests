@@ -1,0 +1,77 @@
+meta {
+  name: CreateUserMembership
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/user_memberships
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "tenantId": "{{tenantId}}",
+    "userId": "{{memberUserId}}",
+    "firstName": "Erika",
+    "lastName": "Muster",
+    "role": {
+      "$type": "PayrollManager"
+    }
+  }
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  // the membership needs a user of its own
+  const r = await call("POST", "users", { identifier: `erika.member.${code}@example.org`, firstName: "Erika", lastName: "Muster", culture: "de-CH", language: "German" });
+  if (!r.data || !r.data.id) throw new Error(`the user of the membership could not be created: ${r.status}`);
+  bru.setVar("memberUserId", r.data.id);
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdMembershipId", b.id);
+    bru.setVar("createdMembershipCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the user is a payroll manager", function () {
+    const b = res.getBody();
+    expect(b.userId).to.equal(bru.getVar("memberUserId"));
+    expect(b.role.$type).to.equal("PayrollManager");
+  });
+  test("the membership of the test tenant with the name of the body", function () {
+    const b = res.getBody();
+    expect(b.tenantId).to.equal(bru.getVar("tenantId"));
+    expect(b.firstName).to.equal("Erika");
+    expect(b.lastName).to.equal("Muster");
+  });
+}
+
+docs {
+  Adds a user to the tenant, as payroll manager - the script creates the user first.
+}

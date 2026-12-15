@@ -1,0 +1,23 @@
+meta {
+  name: QueryEmployeeCaseDocuments
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}/cases/{{employeeCaseValueId}}/documents
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payslip of January", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("employeeCaseDocumentId"));
+    expect(items[0].name).to.match(/^Lohnabrechnung_01_2026/);
+  });
+}

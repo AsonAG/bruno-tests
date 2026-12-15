@@ -1,0 +1,21 @@
+meta {
+  name: QueryPayouts
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/payouts
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payout of January", function () {
+    const ids = res.getBody().items.map((x) => x.id);
+    expect(ids).to.include(bru.getVar("payoutId"));
+  });
+}

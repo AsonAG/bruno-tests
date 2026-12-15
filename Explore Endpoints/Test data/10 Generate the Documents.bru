@@ -1,0 +1,52 @@
+meta {
+  name: 10 Generate the Documents
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/open/documents
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // after the payout the month is processed again - the documents can only be generated when it is ready
+  for (let i = 0; i < 60; i++) {
+    const r = await call("GET", `tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}/payrunperiods/open/documents`);
+    if (r.status === 200) return;
+    await bru.sleep(3000);
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the documents of January without an error", function () {
+    const b = res.getBody();
+    expect(b.map((x) => x.name)).to.include("Payslip_01_2026.pdf");
+    const errors = b.filter((x) => x.attributes && x.attributes.errorCode).map((x) => `${x.name}: ${x.attributes.errorMessage}`);
+    expect(errors, errors.join("; ")).to.be.empty;
+  });
+}
+
+docs {
+  Generates the documents of January - a month can only be closed with its documents.
+}

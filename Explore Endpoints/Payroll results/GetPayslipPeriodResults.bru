@@ -1,0 +1,35 @@
+meta {
+  name: GetPayslipPeriodResults
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/results/payslip?periodStart=2026-01-01&periodEnd=2026-01-31&employeeId={{employeeId}}
+  body: none
+  auth: inherit
+}
+
+params:query {
+  periodStart: 2026-01-01
+  periodEnd: 2026-01-31
+  employeeId: {{employeeId}}
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the monthly wage of Allen Page in January", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].employeeId).to.equal(bru.getVar("employeeId"));
+    const wage = b[0].results.wageTypeResults.find((x) => x.wageTypeNumber === 1000);
+    expect(wage, "wage type 1000").to.exist;
+    expect(wage.value).to.equal(6400);
+  });
+}
+
+docs {
+  The results of the wage types per employee and month - only the wage types of the payslip.
+}

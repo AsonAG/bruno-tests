@@ -1,0 +1,69 @@
+meta {
+  name: 8 Calculate January
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{openPeriodId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // the open month recalculates itself after every change, in the background: wait until the employee is calculated
+  const payroll = `tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}`;
+  const open = items((await call("GET", `${payroll}/payrunperiods`)).data).find((x) => x.periodStatus === "Open");
+  if (!open) {
+    bru.runner.stopExecution();
+    throw new Error("the payroll has no open period - the run stops");
+  }
+  bru.setVar("openPeriodId", open.id);
+  bru.setVar("periodId", open.id);
+  for (let i = 0; i < 200; i++) {
+    const entries = ((await call("GET", `${payroll}/payrunperiods/${open.id}`)).data || {}).entries || [];
+    if (entries.length && entries.every((x) => x.state === "Current")) return;
+    await bru.sleep(3000);
+  }
+  bru.runner.stopExecution();
+  throw new Error("January is not calculated after 10 minutes - the run stops");
+}
+
+script:post-response {
+  const entry = ((res.getBody() || {}).entries || [])[0];
+  if (entry) bru.setVar("entryId", entry.id);
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("January is open and Allen Page is calculated", function () {
+    const b = res.getBody();
+    expect(b.periodStatus).to.equal("Open");
+    expect(b.periodStart).to.equal("2026-01-01T00:00:00Z");
+    expect(b.entries).to.have.lengthOf(1);
+    expect(b.entries[0].state).to.equal("Current");
+    expect(b.entries[0].netWage).to.be.above(0);
+  });
+}
+
+docs {
+  Waits until January is calculated (up to 10 minutes - the first calculation after a restart of the server takes a while).
+}

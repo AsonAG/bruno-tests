@@ -1,0 +1,23 @@
+meta {
+  name: GetPayrollEmployee
+  type: http
+  seq: 22
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/employees/{{employeeId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("Allen Page", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("employeeId"));
+    expect(b.identifier).to.equal("Allen.Page@example.com");
+    expect(b.isEmployed).to.equal(true);
+  });
+}

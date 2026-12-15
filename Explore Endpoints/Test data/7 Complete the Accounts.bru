@@ -1,0 +1,54 @@
+meta {
+  name: 7 Complete the Accounts
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseURL}}v2/tenants/{{tenantId}}/payrolls/{{payrollId}}/wagetypes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    {
+      "wageTypeNumber": 5100,
+      "accountAssignment": {
+        "debitAccountNumber": "1091",
+        "creditAccountNumber": "5845"
+      }
+    },
+    {
+      "wageTypeNumber": 5110,
+      "accountAssignment": {
+        "debitAccountNumber": "1091",
+        "creditAccountNumber": "5890"
+      }
+    },
+    {
+      "wageTypeNumber": 9544,
+      "accountAssignment": {
+        "debitAccountNumber": "5700",
+        "creditAccountNumber": "2270"
+      }
+    },
+    {
+      "wageTypeNumber": 9562,
+      "accountAssignment": {
+        "debitAccountNumber": "5700",
+        "creditAccountNumber": "2270"
+      }
+    }
+  ]
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  The chart of accounts CH.AccountingDataKMU has no accounts for the wage types 5100, 5110, 9544 and 9562 - without them the posting document has an error and the month can not be closed.
+}

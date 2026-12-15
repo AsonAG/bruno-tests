@@ -1,0 +1,26 @@
+meta {
+  name: QueryUsers
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}users?filter=identifier eq '{{createdUserIdentifier}}'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  filter: identifier eq '{{createdUserIdentifier}}'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("finds the user by its email address", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("createdUserId"));
+  });
+}

@@ -1,0 +1,26 @@
+meta {
+  name: QueryPayrolls
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls?filter=name eq 'Acme Ltd'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  filter: name eq 'Acme Ltd'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("finds the payroll Acme Ltd", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("payrollId"));
+  });
+}

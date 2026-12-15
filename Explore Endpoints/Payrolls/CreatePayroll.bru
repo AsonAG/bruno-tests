@@ -1,0 +1,54 @@
+meta {
+  name: CreatePayroll
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Explore",
+    "divisionId": "{{createdPayrollDivisionId}}",
+    "calendarCalculationMode": "MonthCalendarDay",
+    "country": 756,
+    "language": "German",
+    "accountingStartDate": "2026-01-01T00:00:00Z"
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), name: `Explore ${code}` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdPayrollId", b.id);
+    bru.setVar("createdPayrollName", b.name);
+    bru.setVar("createdPayrollCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the payroll of the body", function () {
+    const b = res.getBody();
+    expect(b.name).to.equal(req.getBody().name);
+    expect(b.divisionId).to.equal(bru.getVar("createdPayrollDivisionId"));
+    expect(b.country).to.equal(756);
+    expect(b.calendarCalculationMode).to.equal("MonthCalendarDay");
+  });
+}
+
+docs {
+  Creates a payroll in an existing division - here the one of CreatePayrollSimple, a division without employees.
+}

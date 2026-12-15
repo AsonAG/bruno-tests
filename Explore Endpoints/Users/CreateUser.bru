@@ -1,0 +1,52 @@
+meta {
+  name: CreateUser
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseURL}}users
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "identifier": "erika.muster@example.org",
+    "firstName": "Erika",
+    "lastName": "Muster",
+    "culture": "de-CH",
+    "language": "German"
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), identifier: `erika.muster.${code}@example.org` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdUserId", b.id);
+    bru.setVar("createdUserIdentifier", b.identifier);
+    bru.setVar("createdUserCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the user of the body", function () {
+    const b = res.getBody();
+    expect(b.identifier).to.equal(req.getBody().identifier);
+    expect(b.firstName).to.equal("Erika");
+    expect(b.lastName).to.equal("Muster");
+  });
+}
+
+docs {
+  Creates the user Erika Muster - its identifier is its email address.
+}

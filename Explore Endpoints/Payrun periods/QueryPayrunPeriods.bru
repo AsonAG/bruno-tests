@@ -1,0 +1,29 @@
+meta {
+  name: QueryPayrunPeriods
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const open = (res.getBody().items || []).find((x) => x.periodStatus === "Open");
+  if (open) bru.setVar("openPeriodId", open.id);
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the closed January and an open month", function () {
+    const items = res.getBody().items;
+    const january = items.find((x) => x.id === bru.getVar("periodId"));
+    expect(january.periodStatus).to.equal("Closed");
+    expect(january.periodStart).to.equal("2026-01-01T00:00:00Z");
+    expect(items.filter((x) => x.periodStatus === "Open")).to.have.lengthOf(1);
+  });
+}

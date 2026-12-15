@@ -1,0 +1,20 @@
+meta {
+  name: GetCompanyMissingData
+  type: http
+  seq: 28
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/missingdata
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the company data is complete", function () {
+    expect(res.getBody()).to.be.an("array").that.is.empty;
+  });
+}

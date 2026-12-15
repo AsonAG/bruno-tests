@@ -1,0 +1,22 @@
+meta {
+  name: GetPayrollWageTypeMaster
+  type: http
+  seq: 23
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/wagetypemaster
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the monthly wage 1000", function () {
+    const wage = res.getBody().find((x) => x.wageTypeNumber === 1000);
+    expect(wage, "wage type 1000").to.exist;
+    expect(wage.name).to.equal("CH.Swissdec.MonthlySalary");
+  });
+}

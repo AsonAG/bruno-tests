@@ -1,0 +1,26 @@
+meta {
+  name: QueryPeriodControlling
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/open/controlling
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payroll control of the open month is clear", function () {
+    const b = res.getBody();
+    expect(b.employeeControllingCases).to.be.an("array").that.is.empty;
+    expect(b.companyControllingCases).to.be.an("array").that.is.empty;
+  });
+}
+
+docs {
+  The payroll control of the open month: the cases to clear before it can be closed.
+}

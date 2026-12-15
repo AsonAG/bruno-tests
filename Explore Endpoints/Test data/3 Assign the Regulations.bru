@@ -1,0 +1,29 @@
+meta {
+  name: 3 Assign the Regulations
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/regulations
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "countryRegulation": "CH.Swissdec",
+    "accountingDocument": "AccountingDocument1",
+    "accountingData": "CH.AccountingDataKMU"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  The Swiss regulation (Swissdec), the accounting document and the chart of accounts of the payroll.
+}

@@ -1,0 +1,44 @@
+meta {
+  name: 2 Create the Payroll
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/simple
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Acme Ltd",
+    "language": "English",
+    "accountingStartDate": "2026-01-01T00:00:00Z",
+    "culture": "de-ch"
+  }
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("payrollId", b.id);
+    bru.setVar("divisionId", b.divisionId);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the payroll Acme Ltd with its own division", function () {
+    const b = res.getBody();
+    expect(b.name).to.equal("Acme Ltd");
+    expect(b.divisionId).to.be.a("string").and.not.empty;
+    expect(b.accountingStartDate).to.equal("2026-01-01T00:00:00Z");
+  });
+}
+
+docs {
+  The payroll Acme Ltd - the simple payroll creates its division too. Its first month is January 2026.
+}

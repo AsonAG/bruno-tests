@@ -1,0 +1,21 @@
+meta {
+  name: QueryUserMembershipInvitations
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/user_memberships/invitations
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the invitation of InviteUser", function () {
+    const ids = res.getBody().map((x) => x.id);
+    expect(ids).to.include(bru.getVar("invitationId"));
+  });
+}

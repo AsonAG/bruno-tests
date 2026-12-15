@@ -1,0 +1,26 @@
+meta {
+  name: GetPayout
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/payouts/{{payoutId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payout of January", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("payoutId"));
+    expect(b.valueDate).to.equal("2026-01-25T00:00:00Z");
+    expect(b.accountIban).to.equal("CH0200778010152237210");
+    expect(b.status).to.equal("Active");
+    expect(b.entries[0].employeeId).to.equal(bru.getVar("employeeId"));
+    expect(b.entries[0].amount).to.be.above(0);
+  });
+}

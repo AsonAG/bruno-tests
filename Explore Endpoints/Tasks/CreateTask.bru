@@ -1,0 +1,61 @@
+meta {
+  name: CreateTask
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/tasks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Explore",
+    "category": "Explore",
+    "instruction": "Check the payslips of January",
+    "scheduled": "2026-02-01T00:00:00Z",
+    "employeeId": "{{employeeId}}",
+    "attachments": [
+      {
+        "name": "note.txt",
+        "content": "SGVsbG8gV29ybGQK",
+        "contentType": "text/plain"
+      }
+    ]
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), name: `Explore ${code}` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdTaskId", b.id);
+    bru.setVar("createdTaskName", b.name);
+    bru.setVar("createdTaskCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the task of the body", function () {
+    const b = res.getBody();
+    expect(b.name).to.equal(req.getBody().name);
+    expect(b.instruction).to.equal("Check the payslips of January");
+    expect(b.scheduled).to.equal("2026-02-01T00:00:00Z");
+    expect(b.employeeId).to.equal(bru.getVar("employeeId"));
+    expect(b.hasAction).to.equal(false);
+  });
+}
+
+docs {
+  Creates a task for Allen Page, with the text file note.txt as attachment (content base64).
+}

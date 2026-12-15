@@ -1,0 +1,60 @@
+meta {
+  name: 1 Create the Test Tenant
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseURL}}tenants
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "identifier": "Explore Endpoints",
+    "culture": "de-CH"
+  }
+}
+
+script:pre-request {
+  // Every run creates a tenant of its own. The name of a tenant is unique on the whole server: it gets the date and
+  // time of the run and a random code. The ids of an earlier run are forgotten.
+  [
+    "tenantId", "tenantIdentifier", "payrollId", "divisionId", "employeeId", "periodId",
+    "entryId", "payoutId", "periodDocumentId", "entryDocumentId", "companyCaseValueId", "companyCaseDocumentId",
+    "companyCaseChangeId", "employeeCaseValueId", "employeeCaseDocumentId", "employeeCaseChangeId", "reportId", "createdTenantId",
+    "createdTenantIdentifier", "createdEmployeeId", "createdEmployeeIdentifier", "createdPayrollDivisionId", "createdPayrollId", "createdPayrollName",
+    "createdPayoutPeriodId", "copiedWageType", "createdTaskId", "createdTaskName", "createdPayoutId", "createdDivisionId",
+    "createdDivisionName", "createdUserId", "createdUserIdentifier", "createdMembershipId", "invitationId", "createdWebhookId",
+    "openPeriodId", "attachmentId", "memberUserId", "copyFromWageType", "check"
+  ].forEach((name) => bru.deleteVar(name));
+  const body = req.getBody() || {};
+  const name = String(body.identifier || "Explore Endpoints").replace(/ \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}( [a-z0-9]+)?$/, "");
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...body, identifier: `${name} ${stamp} ${code}` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("tenantId", b.id);
+    bru.setVar("tenantIdentifier", b.identifier);
+    console.log(`test tenant: ${b.identifier}`);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the tenant has the name of the run", function () {
+    expect(res.getBody().identifier).to.match(/^Explore Endpoints \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} [a-z0-9]{6}$/);
+    expect(res.getBody().id).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  A tenant of its own for the run: 'Explore Endpoints' with the date and time of the run and a random code.
+}

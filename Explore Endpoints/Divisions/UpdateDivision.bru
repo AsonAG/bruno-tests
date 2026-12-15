@@ -1,0 +1,34 @@
+meta {
+  name: UpdateDivision
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseURL}}tenants/{{tenantId}}/divisions/{{createdDivisionId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdDivisionId}}",
+    "name": "{{createdDivisionName}} changed",
+    "culture": "fr-CH"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the division is changed", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdDivisionId"));
+    expect(b.name).to.equal(`${bru.getVar("createdDivisionName")} changed`);
+    expect(b.culture).to.equal("fr-CH");
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdDivisionCreated"));
+  });
+}

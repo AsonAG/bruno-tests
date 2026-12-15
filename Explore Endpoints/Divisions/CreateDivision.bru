@@ -1,0 +1,44 @@
+meta {
+  name: CreateDivision
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/divisions
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Explore",
+    "culture": "de-CH"
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), name: `Explore ${code}` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdDivisionId", b.id);
+    bru.setVar("createdDivisionName", b.name);
+    bru.setVar("createdDivisionCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the division of the body", function () {
+    const b = res.getBody();
+    expect(b.name).to.equal(req.getBody().name);
+    expect(b.culture).to.equal("de-CH");
+  });
+}

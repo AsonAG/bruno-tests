@@ -1,0 +1,27 @@
+meta {
+  name: GetPayrollLookupValueData
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/lookups/values/data?lookupName=CH.Swissdec.UvgData&lookupKey=2024
+  body: none
+  auth: inherit
+}
+
+params:query {
+  lookupName: CH.Swissdec.UvgData
+  lookupKey: 2024
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the UVG maximum wage of 2024", function () {
+    const b = res.getBody();
+    expect(b.key).to.equal("2024");
+    expect(JSON.parse(b.value).UpperLimit).to.equal(148200);
+  });
+}

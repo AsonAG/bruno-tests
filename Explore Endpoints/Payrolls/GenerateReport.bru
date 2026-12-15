@@ -1,0 +1,38 @@
+meta {
+  name: GenerateReport
+  type: http
+  seq: 27
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/reports/{{reportId}}/generate?format=Pdf
+  body: json
+  auth: inherit
+}
+
+params:query {
+  format: Pdf
+}
+
+body:json {
+  {
+    "language": "German",
+    "payrollId": "{{payrollId}}",
+    "parameters": {}
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the report as PDF", function () {
+    const b = res.getBody();
+    expect(b.name).to.match(/\.pdf$/);
+    expect(b.content).to.match(/^JVBER/);
+  });
+}
+
+docs {
+  Generates the report WageTypesReport as PDF - the content is base64.
+}

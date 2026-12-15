@@ -1,0 +1,52 @@
+meta {
+  name: CreateTenant
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseURL}}tenants
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "identifier": "Explore Endpoints created",
+    "culture": "de-CH"
+  }
+}
+
+script:pre-request {
+  // the name of a tenant is unique on the whole server: it gets the date and time and a random code
+  const body = req.getBody() || {};
+  const name = String(body.identifier || "Explore Endpoints created").replace(/ \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}( [a-z0-9]+)?$/, "");
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...body, identifier: `${name} ${stamp} ${code}` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdTenantId", b.id);
+    bru.setVar("createdTenantIdentifier", b.identifier);
+    bru.setVar("createdTenantCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the tenant of the body", function () {
+    const b = res.getBody();
+    expect(b.identifier).to.equal(req.getBody().identifier);
+    expect(b.culture).to.equal("de-CH");
+    expect(b.id).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  Creates a tenant of its own, with the date and time and a random code in its name - the name of a tenant is unique on the whole server. Your user becomes its owner.
+}

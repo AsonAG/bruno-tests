@@ -1,0 +1,106 @@
+meta {
+  name: 12 Find the Documents
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/query
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "$type": "PayrunPeriodSummaryRequest",
+    "payrunPeriodId": "{{periodId}}"
+  }
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // the closing stores the documents in the background: wait until the journal and the payslips are there
+  for (let i = 0; i < 60; i++) {
+    const r = await call("POST", `tenants/${bru.getVar("tenantId")}/query`, { $type: "PayrunPeriodSummaryRequest", payrunPeriodId: bru.getVar("periodId") });
+    const types = ((r.data || {}).documents || []).map((x) => x.type);
+    if (types.includes("CumulativeJournal") && types.includes("Payslip")) return;
+    await bru.sleep(2000);
+  }
+}
+
+script:post-response {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // the ids the requests of Explore Endpoints use
+  const tenant = `tenants/${bru.getVar("tenantId")}`;
+  const payroll = `${tenant}/payrolls/${bru.getVar("payrollId")}`;
+  const employee = `${tenant}/employees/${bru.getVar("employeeId")}`;
+  const period = `${payroll}/payrunperiods/${bru.getVar("periodId")}`;
+  const set = (name, object) => {
+    if (object && object.id) bru.setVar(name, object.id);
+  };
+  const periodDocuments = items((await call("GET", `${period}/documents`)).data);
+  set("periodDocumentId", periodDocuments.find((x) => x.name === "Payslip_01_2026.pdf"));
+  const entryDocuments = items((await call("GET", `${period}/entries/${bru.getVar("entryId")}/documents`)).data);
+  set("entryDocumentId", entryDocuments.find((x) => x.name.startsWith("Lohnabrechnung")));
+  // the police of the accident insurance: a company case value with a document (company data)
+  set("companyCaseValueId", items((await call("GET", `${tenant}/companycases?caseFieldName=CH.Swissdec.CompanyAccidentInsurancePolice`)).data)[0]);
+  set("companyCaseDocumentId", items((await call("GET", `${tenant}/companycases/${bru.getVar("companyCaseValueId")}/documents`)).data)[0]);
+  set("companyCaseChangeId", items((await call("GET", `${tenant}/companycases/changes`)).data).find((x) => x.validationCaseName === "CH.Swissdec.CompanyOnboardingDataQuickStart"));
+  // the payslip of January: an employee case value with a document (stored by the closing)
+  set("employeeCaseValueId", items((await call("GET", `${employee}/cases?caseFieldName=CH.Swissdec.EmployeeDocumentPayslip`)).data)[0]);
+  set("employeeCaseDocumentId", items((await call("GET", `${employee}/cases/${bru.getVar("employeeCaseValueId")}/documents`)).data)[0]);
+  set("employeeCaseChangeId", items((await call("GET", `${employee}/cases/changes`)).data).find((x) => x.validationCaseName === "CH.Swissdec.EmployeeNewEntryData"));
+  set("reportId", items((await call("GET", `${payroll}/reports?reportNames=WageTypesReport`)).data)[0]);
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("January is closed with its documents", function () {
+    const b = res.getBody();
+    expect(b.status).to.equal("Closed");
+    const types = b.documents.map((x) => x.type);
+    expect(types).to.include.members(["PaymentFile", "CumulativeJournal", "Payslip"]);
+  });
+  test("the ids of the test data are found", function () {
+    const ids = ["periodDocumentId", "entryDocumentId", "companyCaseValueId", "companyCaseDocumentId", "companyCaseChangeId",
+      "employeeCaseValueId", "employeeCaseDocumentId", "employeeCaseChangeId", "reportId"];
+    const missing = ids.filter((name) => !bru.getVar(name));
+    expect(missing, `not found: ${missing.join(", ")}`).to.be.empty;
+  });
+}
+
+docs {
+  Waits until the closing has stored the documents of January, then finds the ids the requests of Explore Endpoints use: documents, case values, case changes and the report.
+}

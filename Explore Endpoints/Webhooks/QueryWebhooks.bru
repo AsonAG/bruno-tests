@@ -1,0 +1,21 @@
+meta {
+  name: QueryWebhooks
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/webhooks
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the webhook of CreateWebhook", function () {
+    const ids = res.getBody().items.map((x) => x.id);
+    expect(ids).to.include(bru.getVar("createdWebhookId"));
+  });
+}

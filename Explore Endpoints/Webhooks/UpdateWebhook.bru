@@ -1,0 +1,41 @@
+meta {
+  name: UpdateWebhook
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseURL}}tenants/{{tenantId}}/webhooks/{{createdWebhookId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdWebhookId}}",
+    "payloadUrl": "https://example.org/explore-endpoints-changed",
+    "events": [
+      {
+        "$type": "TaskChanged"
+      },
+      {
+        "$type": "PayoutCreated"
+      }
+    ],
+    "hasSecret": false
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the webhook is changed", function () {
+    const b = res.getBody();
+    expect(b.payloadUrl).to.equal("https://example.org/explore-endpoints-changed");
+    expect(b.events.map((x) => x.$type)).to.have.members(["TaskChanged", "PayoutCreated"]);
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdWebhookCreated"));
+  });
+}

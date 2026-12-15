@@ -1,0 +1,27 @@
+meta {
+  name: QueryEmployeeCaseChangesValues
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}/cases/changes/values?filter=caseFieldName eq 'CH.Swissdec.EmployeeEntryDate'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  filter: caseFieldName eq 'CH.Swissdec.EmployeeEntryDate'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the change of the entry date", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].value).to.equal("2026-01-01");
+    expect(items[0].caseChangeId).to.equal(bru.getVar("employeeCaseChangeId"));
+  });
+}

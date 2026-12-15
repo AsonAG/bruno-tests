@@ -1,0 +1,48 @@
+meta {
+  name: InviteUser
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/user_memberships/invite
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "email": "erika.invited@example.org",
+    "role": {
+      "$type": "Admin"
+    }
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), email: `erika.invited.${code}@example.org` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 200 && b && b.id) bru.setVar("invitationId", b.id);
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the invitation of the email address", function () {
+    const b = res.getBody();
+    expect(b.email).to.equal(req.getBody().email);
+    expect(b.tenantId).to.equal(bru.getVar("tenantId"));
+    expect(b.role.$type).to.equal("Admin");
+    expect(new Date(b.expiresAt).getTime()).to.be.above(Date.now());
+  });
+}
+
+docs {
+  Invites an email address to the tenant, as admin. The invitation expires after 7 days.
+}

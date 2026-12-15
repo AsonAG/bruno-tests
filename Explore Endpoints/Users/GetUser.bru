@@ -1,0 +1,22 @@
+meta {
+  name: GetUser
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}users/{{createdUserId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the user of CreateUser", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdUserId"));
+    expect(b.identifier).to.equal(bru.getVar("createdUserIdentifier"));
+  });
+}

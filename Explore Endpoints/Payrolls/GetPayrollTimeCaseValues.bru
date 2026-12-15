@@ -1,0 +1,32 @@
+meta {
+  name: GetPayrollTimeCaseValues
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/cases/values/time?caseType=Company&caseFieldNames=CH.Swissdec.CompanyAddressCity
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseType: Company
+  caseFieldNames: CH.Swissdec.CompanyAddressCity
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the city of the company", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].caseFieldName).to.equal("CH.Swissdec.CompanyAddressCity");
+    expect(b[0].value).to.equal("Luzern");
+  });
+}
+
+docs {
+  Without caseType and caseFieldNames the server answers 500 'Case value cache is not loaded'.
+}

@@ -1,0 +1,28 @@
+meta {
+  name: AcceptUserMembershipInvitation
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseURL}}user_membership_invitations/{{invitationId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+tests {
+  test("404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+  test("only the invited user can accept it", function () {
+    expect(res.getBody().status).to.equal(404);
+  });
+}
+
+docs {
+  Only the invited user can accept the invitation, logged in with the invited email address - for everybody else it does not exist: 404. To try it, invite an email address of yours and send this request logged in with it.
+}

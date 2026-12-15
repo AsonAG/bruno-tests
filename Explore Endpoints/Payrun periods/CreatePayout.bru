@@ -1,0 +1,75 @@
+meta {
+  name: CreatePayout
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{openPeriodId}}/payouts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "valueDate": "2026-02-25T00:00:00Z",
+    "accountIban": "CH0200778010152237210",
+    "payouts": []
+  }
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // pays out the open amount of every employee of the open month, on the 25th
+  const payroll = `tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}`;
+  const open = items((await call("GET", `${payroll}/payrunperiods`)).data).find((x) => x.periodStatus === "Open");
+  if (!open) throw new Error("the payroll has no open month");
+  bru.setVar("openPeriodId", open.id);
+  let period = null;
+  for (let i = 0; i < 100; i++) {
+    period = (await call("GET", `${payroll}/payrunperiods/${open.id}`)).data || {};
+    if ((period.entries || []).every((x) => x.state === "Current")) break;
+    await bru.sleep(3000);
+  }
+  const payouts = (period.entries || []).filter((x) => x.openPayout > 0).map((x) => ({ employeeId: x.employeeId, amount: x.openPayout }));
+  req.setBody({ ...(req.getBody() || {}), valueDate: `${open.periodStart.slice(0, 8)}25T00:00:00Z`, payouts });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdPayoutId", b.id);
+    bru.setVar("createdPayoutPeriodId", bru.getVar("openPeriodId"));
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the payout of the open month with its payment file", function () {
+    const b = res.getBody();
+    expect(b.entries).to.have.lengthOf(1);
+    expect(b.entries[0].employeeId).to.equal(bru.getVar("employeeId"));
+    expect(b.painFile.name).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  Pays out the net wage of the open month (the script fills the payouts from the month).
+}

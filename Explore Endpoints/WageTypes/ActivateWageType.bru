@@ -1,0 +1,51 @@
+meta {
+  name: ActivateWageType
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseURL}}v2/tenants/{{tenantId}}/payrolls/{{payrollId}}/wagetypes/{{copiedWageType}}:activate
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {}
+}
+
+script:post-response {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  bru.setVar("check", "");
+  const wages = items((await call("GET", `v2/tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}/wagetypes`)).data);
+  bru.setVar("check", JSON.stringify(wages.find((x) => x.wageTypeNumber === Number(bru.getVar("copiedWageType"))) || null));
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the copy is active", function () {
+    const checked = JSON.parse(bru.getVar("check") || "null");
+    expect(checked.isActive).to.equal(true);
+  });
+}
+
+docs {
+  Activates the copy of CopyWageType. It has its accounts (UpdatePayrollWageTypes): an active wage type without accounts would stop the month from closing.
+}

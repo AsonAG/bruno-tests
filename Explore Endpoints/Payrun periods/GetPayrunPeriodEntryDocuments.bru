@@ -1,0 +1,22 @@
+meta {
+  name: GetPayrunPeriodEntryDocuments
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/entries/{{entryId}}/documents
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payslip and the journal of Allen Page", function () {
+    const names = res.getBody().map((x) => x.name);
+    expect(names.some((x) => x.startsWith("Lohnabrechnung_01_2026"))).to.equal(true);
+    expect(names.some((x) => x.startsWith("Kumulativjournal_01_2026"))).to.equal(true);
+  });
+}

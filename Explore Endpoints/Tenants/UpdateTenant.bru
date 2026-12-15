@@ -1,0 +1,38 @@
+meta {
+  name: UpdateTenant
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseURL}}tenants/{{createdTenantId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdTenantId}}",
+    "identifier": "{{createdTenantIdentifier}} changed",
+    "culture": "fr-CH"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the tenant is changed", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdTenantId"));
+    expect(b.identifier).to.equal(`${bru.getVar("createdTenantIdentifier")} changed`);
+    expect(b.culture).to.equal("fr-CH");
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdTenantCreated"));
+  });
+}
+
+docs {
+  Changes the name and the culture of the tenant CreateTenant created.
+}

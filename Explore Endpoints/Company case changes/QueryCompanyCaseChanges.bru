@@ -1,0 +1,27 @@
+meta {
+  name: QueryCompanyCaseChanges
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/companycases/changes?filter=validationCaseName eq 'CH.Swissdec.CompanyOnboardingDataQuickStart'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  filter: validationCaseName eq 'CH.Swissdec.CompanyOnboardingDataQuickStart'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the change of the company data", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("companyCaseChangeId"));
+    expect(items[0].reason).to.equal("Explore Endpoints test data");
+  });
+}

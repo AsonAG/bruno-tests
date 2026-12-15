@@ -1,0 +1,27 @@
+meta {
+  name: GetEmployeeCaseDocument
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}/cases/{{employeeCaseValueId}}/documents/{{employeeCaseDocumentId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payslip as PDF", function () {
+    const disposition = res.getHeader("content-disposition") || "";
+    expect(disposition).to.match(/filename=Lohnabrechnung_01_2026_/);
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+    expect(String(res.getBody()).slice(0, 5)).to.equal("%PDF-");
+  });
+}
+
+docs {
+  The payslip PDF of January of Allen Page. Downloads the file as it is - with the header Accept: application/json the document comes as JSON (name, contentType, content in base64).
+}

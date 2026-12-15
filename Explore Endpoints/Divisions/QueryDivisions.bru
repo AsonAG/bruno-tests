@@ -1,0 +1,26 @@
+meta {
+  name: QueryDivisions
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/divisions?filter=name eq 'Acme Ltd'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  filter: name eq 'Acme Ltd'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("finds the division of the payroll", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("divisionId"));
+  });
+}

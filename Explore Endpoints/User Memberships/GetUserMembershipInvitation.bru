@@ -1,0 +1,24 @@
+meta {
+  name: GetUserMembershipInvitation
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseURL}}user_membership_invitations/{{invitationId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("404 Not Found", function () {
+    expect(res.getStatus()).to.equal(404);
+  });
+  test("only the invited user can read it", function () {
+    expect(res.getBody().status).to.equal(404);
+  });
+}
+
+docs {
+  Only the invited user can read the invitation, logged in with the invited email address - for everybody else it does not exist: 404. To try it, invite an email address of yours and send this request logged in with it.
+}

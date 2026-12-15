@@ -1,0 +1,52 @@
+meta {
+  name: Explore Endpoints
+  seq: 3
+}
+
+script:pre-request {
+  // The requests of this folder work with the test data of the folder "Test data" (a tenant of its own with
+  // the company Acme Ltd, the employee Allen Page and a closed January) and with the objects their folder
+  // creates (e.g. CreateTask before GetTask). A request without its ids is not sent: the error says what to
+  // send first.
+  const sendFirst = {
+    tenantId: "the folder Test data", tenantIdentifier: "the folder Test data", payrollId: "the folder Test data",
+    divisionId: "the folder Test data", employeeId: "the folder Test data", periodId: "the folder Test data",
+    entryId: "the folder Test data", payoutId: "the folder Test data", periodDocumentId: "the folder Test data",
+    entryDocumentId: "the folder Test data", companyCaseValueId: "the folder Test data",
+    companyCaseDocumentId: "the folder Test data", companyCaseChangeId: "the folder Test data",
+    employeeCaseValueId: "the folder Test data", employeeCaseDocumentId: "the folder Test data",
+    employeeCaseChangeId: "the folder Test data", reportId: "the folder Test data",
+    createdTenantId: "Tenants/CreateTenant", createdTenantIdentifier: "Tenants/CreateTenant",
+    createdEmployeeId: "Employees/CreateEmployee", createdEmployeeIdentifier: "Employees/CreateEmployee",
+    createdPayrollDivisionId: "Payrolls/CreatePayrollSimple", createdPayrollId: "Payrolls/CreatePayroll",
+    createdPayrollName: "Payrolls/CreatePayroll", createdPayoutPeriodId: "Payrun periods/CreatePayout",
+    copiedWageType: "WageTypes/CopyWageType", createdTaskId: "Tasks/CreateTask", createdTaskName: "Tasks/CreateTask",
+    createdPayoutId: "Payrun periods/CreatePayout", createdDivisionId: "Divisions/CreateDivision",
+    createdDivisionName: "Divisions/CreateDivision", createdUserId: "Users/CreateUser",
+    createdUserIdentifier: "Users/CreateUser", createdMembershipId: "User Memberships/CreateUserMembership",
+    invitationId: "User Memberships/InviteUser", createdWebhookId: "Webhooks/CreateWebhook"
+  };
+  const body = req.getBody();
+  const text = `${req.getUrl()} ${typeof body === "string" ? body : JSON.stringify(body || "")}`;
+  const missing = [...new Set([...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))]
+    .filter((name) => sendFirst[name] && !bru.getVar(name));
+  if (missing.length) {
+    const first = [...new Set(missing.map((name) => sendFirst[name]))].join(" and ");
+    throw new Error(`send ${first} first - ${missing.join(", ")} not set yet`);
+  }
+}
+
+docs {
+  # Explore Endpoints
+
+  Every endpoint of the API Reference (https://docs.asonpayroll.com/api), one folder per tag, with test data. Every
+  request tests the status and the content of its answer.
+
+  **Start:** run the folder "Test data" first, or the whole folder Explore Endpoints. It creates a tenant of its own -
+  "Explore Endpoints <date time> <code>" - with the company Acme Ltd, the employee Allen Page and a closed January
+  (the data of the Quickstart). Every run creates a new one. Then every request can be sent on its own.
+
+  The requests that change something work on objects of their own: CreateTask creates the task that GetTask,
+  UpdateTask and DeleteTask use, CreatePayroll the payroll of UpdatePayroll, and so on. A request whose objects are
+  missing is not sent - the error says what to send first.
+}

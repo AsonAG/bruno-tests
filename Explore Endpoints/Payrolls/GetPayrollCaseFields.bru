@@ -1,0 +1,26 @@
+meta {
+  name: GetPayrollCaseFields
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/casefields?caseFieldNames=CH.Swissdec.CompanyAddressCity
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseFieldNames: CH.Swissdec.CompanyAddressCity
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the case field by its name", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].name).to.equal("CH.Swissdec.CompanyAddressCity");
+  });
+}

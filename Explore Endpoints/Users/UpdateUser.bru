@@ -1,0 +1,37 @@
+meta {
+  name: UpdateUser
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseURL}}users/{{createdUserId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdUserId}}",
+    "identifier": "{{createdUserIdentifier}}",
+    "firstName": "Erika",
+    "lastName": "Muster-Meier",
+    "culture": "fr-CH",
+    "language": "French"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the user is changed", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdUserId"));
+    expect(b.lastName).to.equal("Muster-Meier");
+    expect(b.language).to.equal("French");
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdUserCreated"));
+  });
+}

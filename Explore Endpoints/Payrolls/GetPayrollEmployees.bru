@@ -1,0 +1,21 @@
+meta {
+  name: GetPayrollEmployees
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/employees
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("Allen Page is an employee of the payroll", function () {
+    const ids = res.getBody().map((x) => x.id);
+    expect(ids).to.include(bru.getVar("employeeId"));
+  });
+}
