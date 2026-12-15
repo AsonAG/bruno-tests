@@ -1,0 +1,73 @@
+meta {
+  name: 9 Receive the Results
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseURL}}tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/payrunperiods/{{qsPeriodId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  // There is no payroll run to start: the open month recalculates itself after every change, in the background.
+  // This step finds the open period and waits until every employee of it is calculated.
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const get = async (path) => {
+    try {
+      const r = await bru.sendRequest({ method: "GET", url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, timeout: 60000 });
+      return r.status < 300 ? r.data : null;
+    } catch (e) {
+      return null;
+    }
+  };
+  const list = (d) => (!d ? [] : Array.isArray(d) ? d : d.items || []);
+  const payroll = `tenants/${bru.getVar("qsTenantId")}/payrolls/${bru.getVar("qsPayrollId")}`;
+  
+  const open = list(await get(`${payroll}/payrunperiods`)).find((x) => x.periodStatus === "Open");
+  if (!open) throw new Error("the payroll has no open period");
+  bru.setVar("qsPeriodId", open.id);
+  
+  // up to 10 minutes: the first calculation of a payroll takes a while
+  for (let i = 0; i < 200; i++) {
+    const period = await get(`${payroll}/payrunperiods/${open.id}`);
+    const entries = (period && period.entries) || [];
+    if (entries.length && entries.every((x) => x.state === "Current")) {
+      console.log(`month calculated after ${i * 3} s`);
+      return;
+    }
+    await bru.sleep(3000);
+  }
+  console.log("the month is not calculated yet - send this step again later");
+}
+
+script:post-response {
+  const entry = ((res.getBody() || {}).entries || [])[0];
+  if (entry) bru.setVar("qsEntryId", entry.id);
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("every employee is calculated", function () {
+    const entries = res.getBody().entries || [];
+    expect(entries.length).to.be.above(0);
+    entries.forEach((x) => expect(x.state).to.equal("Current"));
+  });
+  test("the employee has a net wage", function () {
+    expect(res.getBody().entries[0].netWage).to.be.above(0);
+  });
+}
+
+docs {
+  There is no payroll run to start: the open month (payrun period) recalculates itself after every change, in the
+  background. The step waits until every employee of the period is calculated (entry state `Current`), then shows the
+  period with gross wage, net wage and the open amount to pay out per employee.
+}

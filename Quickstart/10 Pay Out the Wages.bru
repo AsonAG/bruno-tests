@@ -1,0 +1,59 @@
+meta {
+  name: 10 Pay Out the Wages
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseURL}}tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/payrunperiods/{{qsPeriodId}}/payouts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "valueDate": "2026-01-25T00:00:00Z",
+    "accountIban": "CH0200778010152237210",
+    "payouts": []
+  }
+}
+
+script:pre-request {
+  // pays out the open amount of every employee of the month (the payouts are filled from the period)
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const path = `tenants/${bru.getVar("qsTenantId")}/payrolls/${bru.getVar("qsPayrollId")}/payrunperiods/${bru.getVar("qsPeriodId")}`;
+  let period = null;
+  try {
+    const r = await bru.sendRequest({ method: "GET", url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, timeout: 60000 });
+    period = r.status < 300 ? r.data : null;
+  } catch (e) {
+    period = null;
+  }
+  const payouts = ((period && period.entries) || [])
+    .filter((x) => x.openPayout > 0)
+    .map((x) => ({ employeeId: x.employeeId, amount: x.openPayout }));
+  const body = req.getBody() || {};
+  req.setBody({ ...body, payouts });
+  console.log(`payouts: ${payouts.map((x) => x.amount).join(", ")}`);
+}
+
+script:post-response {
+  if (res.getStatus() < 300 && res.getBody() && res.getBody().id) bru.setVar("qsPayoutId", res.getBody().id);
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+}
+
+docs {
+  Pays out the net wage: one payout with the open amount of every employee, from the bank account of the company (the
+  IBAN of the company data in step 4) on the value date. The payouts are filled from the period by the script of this
+  step. The payout creates the payment file (pain.001) for the bank - step 15 gets it.
+}

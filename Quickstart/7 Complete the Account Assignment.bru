@@ -1,0 +1,42 @@
+meta {
+  name: 7 Complete the Account Assignment
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseURL}}v2/tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/wagetypes
+  body: json
+  auth: inherit
+}
+
+body:json {
+  [
+    { "wageTypeNumber": 5100, "accountAssignment": { "debitAccountNumber": "1091", "creditAccountNumber": "5845" } },
+    { "wageTypeNumber": 5110, "accountAssignment": { "debitAccountNumber": "1091", "creditAccountNumber": "5890" } },
+    { "wageTypeNumber": 9544, "accountAssignment": { "debitAccountNumber": "5700", "creditAccountNumber": "2270" } },
+    { "wageTypeNumber": 9562, "accountAssignment": { "debitAccountNumber": "5700", "creditAccountNumber": "2270" } }
+  ]
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+}
+
+docs {
+  The posting document of the month needs a debit and a credit account for every wage type that is relevant for
+  accounting - without them the month can not be closed (step 12). The accounting data of step 3 (CH.AccountingDataKMU)
+  has no accounts for four wage types, this step sets them as an example:
+
+  | Wage type | | Debit | Credit |
+  | --- | --- | --- | --- |
+  | 5100 | Payment in kind adjustment | 1091 Lohndurchlaufkonto | 5845 Erträge für Essen |
+  | 5110 | Non-cash benefits adjustment | 1091 Lohndurchlaufkonto | 5890 Privatanteile Personalaufwand |
+  | 9544 | Employer family fund contribution | 5700 AHV, IV, EO, ALV | 2270 Kontokorrent AHV, IV, EO, ALV |
+  | 9562 | Employer administrative costs AHV | 5700 AHV, IV, EO, ALV | 2270 Kontokorrent AHV, IV, EO, ALV |
+
+  In your own payroll use the accounts of your chart of accounts - GetPayrollWageTypeMaster_V2 lists the wage types with
+  their accounts. A change of the accounts recalculates the open month, step 8 waits for it.
+}

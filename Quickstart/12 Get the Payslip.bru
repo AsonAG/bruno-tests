@@ -1,0 +1,26 @@
+meta {
+  name: 12 Get the Payslip
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseURL}}tenants/{{qsTenantId}}/payrolls/{{qsPayrollId}}/payrunperiods/{{qsPeriodId}}/entries/{{qsEntryId}}/documents
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the employee has a payslip", function () {
+    const documents = Array.isArray(res.getBody()) ? res.getBody() : res.getBody().items || [];
+    expect(documents.length).to.be.above(0);
+    expect(documents[0].content).to.be.a("string").and.not.empty;
+  });
+}
+
+docs {
+  The documents of the employee in the closed month - the payslip of Allen Page, a PDF with the content in base64.
+}

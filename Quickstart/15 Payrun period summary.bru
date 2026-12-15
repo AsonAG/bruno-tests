@@ -1,0 +1,48 @@
+meta {
+  name: 15 Payrun period summary
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseURL}}tenants/{{qsTenantId}}/query
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "$type": "PayrunPeriodSummaryRequest",
+    "payrunPeriodId": "{{qsPeriodId}}"
+  }
+}
+
+tests {
+  test("succeeds", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the month is closed", function () {
+    expect(res.getBody().status).to.be.oneOf(["Closed", "Finalized"]);
+  });
+  test("the employee is billed", function () {
+    expect(res.getBody().billedEmployeesCount).to.be.above(0);
+  });
+  test("the documents of the closing are there", function () {
+    const types = (res.getBody().documents || []).map((x) => x.type);
+    ["AccountingDocument", "CumulativeJournal", "Payslip", "PaymentFile"].forEach((type) => expect(types).to.include(type));
+  });
+  test("every document has a url", function () {
+    (res.getBody().documents || []).forEach((x) => expect(x.url).to.be.a("string").and.not.empty);
+  });
+}
+
+docs {
+  The summary of the closed month in one call (ExecuteQuery): the status of the period (`Open`, `Closed` or `Finalized`),
+  the number of billed employees and every document with its type (AccountingDocument, CumulativeJournal, Payslip,
+  PaymentFile, ...), its employee (empty for a payroll-wide document) and its `url`. Download a document with a GET on
+  its url and your Authorization header - it is not a temporary link.
+
+  The documents come in two waves: with closing (posting document, journal, payslips, payment file of the payout) - and
+  with the finalization, which can take longer (country submission, e.g. Swissdec, and its documents). Right after
+  closing the status is `Closed`; in the sandbox the finalization is faked.
+}
