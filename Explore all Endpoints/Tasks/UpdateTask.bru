@@ -1,0 +1,38 @@
+meta {
+  name: UpdateTask
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/tasks/{{createdTaskId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdTaskId}}",
+    "name": "{{createdTaskName}}",
+    "category": "Explore changed",
+    "instruction": "Check the payslips of January",
+    "scheduled": "2026-02-01T00:00:00Z",
+    "employeeId": "{{employeeId}}",
+    "comment": "Explore Endpoints"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the task is changed", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdTaskId"));
+    expect(b.category).to.equal("Explore changed");
+    expect(b.comment).to.equal("Explore Endpoints");
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdTaskCreated"));
+  });
+}

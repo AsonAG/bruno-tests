@@ -1,0 +1,41 @@
+meta {
+  name: 5 Add the Employee
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/employees
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "identifier": "Allen.Page@example.com",
+    "firstName": "Allen",
+    "lastName": "Page",
+    "language": "German",
+    "divisions": [
+      "{{divisionId}}"
+    ],
+    "culture": "de-ch"
+  }
+}
+
+script:post-response {
+  if (res.getStatus() === 201 && res.getBody()) bru.setVar("employeeId", res.getBody().id);
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the employee Allen Page", function () {
+    expect(res.getBody().identifier).to.equal("Allen.Page@example.com");
+  });
+}
+
+docs {
+  The employee Allen Page in the division of the payroll.
+}

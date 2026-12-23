@@ -1,0 +1,27 @@
+meta {
+  name: GetPayrunPeriodEntryDocument
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/entries/{{entryId}}/documents/{{entryDocumentId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payslip of Allen Page as PDF", function () {
+    const disposition = res.getHeader("content-disposition") || "";
+    expect(disposition).to.match(/filename=Lohnabrechnung_01_2026_/);
+    expect(res.getHeader("content-type")).to.contain("application/pdf");
+    expect(String(res.getBody()).slice(0, 5)).to.equal("%PDF-");
+  });
+}
+
+docs {
+  Downloads the file as it is - with the header Accept: application/json the document comes as JSON (name, contentType, content in base64).
+}

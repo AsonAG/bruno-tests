@@ -1,0 +1,64 @@
+meta {
+  name: AddPayrollCase
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{createdPayrollId}}/cases/sets
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "divisionId": "{{createdPayrollDivisionId}}",
+    "reason": "Explore Endpoints",
+    "start": "2027-01-01T00:00:00Z",
+    "case": {
+      "caseName": "CH.Swissdec.CompanyData",
+      "values": [
+        {
+          "caseName": "CH.Swissdec.CompanyData",
+          "caseFieldName": "CH.Swissdec.CompanyAddressId",
+          "value": "CHE-999.999.996",
+          "start": "2027-01-01T00:00:00Z"
+        },
+        {
+          "caseName": "CH.Swissdec.CompanyData",
+          "caseFieldName": "CH.Swissdec.ContactPersonName",
+          "value": "Erika Muster",
+          "start": "2027-01-01T00:00:00Z"
+        },
+        {
+          "caseName": "CH.Swissdec.CompanyData",
+          "caseFieldName": "CH.Swissdec.ContactPersonEmailAddress",
+          "value": "erika.muster@example.org",
+          "start": "2027-01-01T00:00:00Z"
+        },
+        {
+          "caseName": "CH.Swissdec.CompanyData",
+          "caseFieldName": "CH.Swissdec.ContactPersonPhoneNumber",
+          "value": "+41 41 000 00 00",
+          "start": "2027-01-01T00:00:00Z"
+        }
+      ]
+    }
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the case change with every value", function () {
+    const b = res.getBody();
+    expect(b.validationCaseName).to.equal("CH.Swissdec.CompanyData");
+    expect(b.reason).to.equal("Explore Endpoints");
+    expect(b.values.map((x) => x.caseFieldName)).to.have.members(req.getBody().case.values.map((x) => x.caseFieldName));
+  });
+}
+
+docs {
+  Adds a case - here the company identification and contact person to the payroll of CreatePayroll. The case needs all its fields (else 400 'Incomplete case field').
+}

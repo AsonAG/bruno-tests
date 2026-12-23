@@ -1,0 +1,19 @@
+meta {
+  name: Test data
+  seq: 2
+}
+
+script:post-response {
+  // the requests of the collection need the whole test data: a failed step stops the run
+  if (res.getStatus() >= 400) {
+    console.log(`the test data is not complete (${res.getStatus()}) - the run stops`);
+    bru.runner.stopExecution();
+  }
+}
+
+docs {
+  Creates the test data of the collection: a tenant of its own with the company Acme Ltd, the employee Allen Page
+  and a closed January - the data of the Quickstart. Every run creates a new tenant: its name gets the date and time
+  of the run and a random code. The last step finds the ids the requests of the collection use (documents, case
+  values, case changes, report). If a step fails, the run stops: the other requests need the whole test data.
+}

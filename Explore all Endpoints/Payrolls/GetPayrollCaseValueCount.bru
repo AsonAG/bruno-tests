@@ -1,0 +1,29 @@
+meta {
+  name: GetPayrollCaseValueCount
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/cases/values/count?caseType=Company&caseFieldNames=CH.Swissdec.CompanyAddressCity
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseType: Company
+  caseFieldNames: CH.Swissdec.CompanyAddressCity
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the company has one city", function () {
+    expect(res.getBody()).to.deep.equal({ "CH.Swissdec.CompanyAddressCity": 1 });
+  });
+}
+
+docs {
+  Without caseType and caseFieldNames the server answers 500 'Case value cache is not loaded'.
+}

@@ -1,0 +1,30 @@
+meta {
+  name: QueryTenants
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants?filter=identifier eq '{{tenantIdentifier}}'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  filter: identifier eq '{{tenantIdentifier}}'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("finds the test tenant by its name", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("tenantId"));
+  });
+}
+
+docs {
+  The tenants of your user - here with an OData filter on the name of the test tenant.
+}

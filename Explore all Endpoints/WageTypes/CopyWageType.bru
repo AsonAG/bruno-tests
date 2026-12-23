@@ -1,0 +1,88 @@
+meta {
+  name: CopyWageType
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseURL}}v2/tenants/{{tenantId}}/payrolls/{{payrollId}}/wagetypes?copyFromWageTypeNumber={{copyFromWageType}}
+  body: json
+  auth: inherit
+}
+
+params:query {
+  copyFromWageTypeNumber: {{copyFromWageType}}
+}
+
+body:json {
+  {
+    "en": "Explore copy",
+    "de": "Explore Kopie",
+    "fr": "Copie Explore",
+    "it": "Copia Explore"
+  }
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // the first wage type that can be copied
+  const wages = items((await call("GET", `v2/tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}/wagetypes`)).data);
+  const copyable = wages.find((x) => x.isCopyable);
+  if (!copyable) throw new Error("the payroll has no wage type to copy");
+  bru.setVar("copyFromWageType", copyable.wageTypeNumber);
+}
+
+script:post-response {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  bru.setVar("check", "");
+  // the answer is empty: the copy is found in the wage types by its name
+  const wages = items((await call("GET", `v2/tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}/wagetypes`)).data);
+  const copy = wages.find((x) => (x.nameLocalizations || {}).en === "Explore copy" && String(x.wageTypeNumber).startsWith(`${bru.getVar("copyFromWageType")}.`));
+  if (copy) bru.setVar("copiedWageType", copy.wageTypeNumber);
+  bru.setVar("check", JSON.stringify(copy || null));
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the copy is a wage type of the payroll", function () {
+    const checked = JSON.parse(bru.getVar("check") || "null");
+    expect(checked, "copy of " + bru.getVar("copyFromWageType")).to.exist;
+    expect(checked.nameLocalizations.de).to.equal("Explore Kopie");
+  });
+}
+
+docs {
+  Copies a wage type with the names of the body - the copy gets the next number, e.g. 1050.001. A wage type can be copied only so often: then 400 'The maximum number of copies has been reached'.
+}

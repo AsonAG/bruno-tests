@@ -1,0 +1,21 @@
+meta {
+  name: GetPayrunPeriodDocuments
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/documents
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the documents of January", function () {
+    const names = res.getBody().map((x) => x.name);
+    expect(names).to.include.members(["Payslip_01_2026.pdf", "Cumulative_journal_01_2026.xlsx", "Accounting_document_01_2026.xlsx"]);
+  });
+}

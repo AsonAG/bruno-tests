@@ -1,0 +1,30 @@
+meta {
+  name: GetEmployeeCaseChange
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}/cases/changes/{{employeeCaseChangeId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the change of the entry with its values", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("employeeCaseChangeId"));
+    expect(b.validationCaseName).to.equal("CH.Swissdec.EmployeeNewEntryData");
+    expect(b.values, "the values of the change").to.not.be.empty;
+    const entry = b.values.find((x) => x.caseFieldName === "CH.Swissdec.EmployeeEntryDate");
+    expect(entry, "CH.Swissdec.EmployeeEntryDate").to.exist;
+    expect(entry.value).to.equal("2026-01-01");
+  });
+}
+
+docs {
+  One change with its values - QueryEmployeeCaseChanges gives the same change with its values too.
+}

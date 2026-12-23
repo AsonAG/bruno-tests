@@ -1,0 +1,27 @@
+meta {
+  name: GetPayrollLookupValues
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/lookups/values?lookupNames=CH.Swissdec.UvgData
+  body: none
+  auth: inherit
+}
+
+params:query {
+  lookupNames: CH.Swissdec.UvgData
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the values of the lookup", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].name).to.equal("CH.Swissdec.UvgData");
+    expect(b[0].values.map((x) => x.key)).to.include("2024");
+  });
+}

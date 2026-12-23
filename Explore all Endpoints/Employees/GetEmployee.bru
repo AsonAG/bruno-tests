@@ -1,0 +1,24 @@
+meta {
+  name: GetEmployee
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("Allen Page", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("employeeId"));
+    expect(b.firstName).to.equal("Allen");
+    expect(b.lastName).to.equal("Page");
+    expect(b.divisions).to.include(bru.getVar("divisionId"));
+  });
+}

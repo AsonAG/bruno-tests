@@ -1,0 +1,54 @@
+auth {
+  mode: oauth2
+}
+
+auth:oauth2 {
+  grant_type: authorization_code
+  callback_url: http://localhost:3003
+  authorization_url: https://sandbox-uaopni.ch1.zitadel.cloud/oauth/v2/authorize
+  access_token_url: https://sandbox-uaopni.ch1.zitadel.cloud/oauth/v2/token
+  refresh_token_url: https://sandbox-uaopni.ch1.zitadel.cloud/oauth/v2/token
+  client_id: 359257521233419868
+  client_secret:
+  scope: openid profile email offline_access
+  state:
+  pkce: true
+  credentials_placement: body
+  credentials_id: credentials
+  token_placement: header
+  token_header_prefix: Bearer
+  auto_fetch_token: true
+  auto_refresh_token: true
+}
+
+
+vars:pre-request {
+  baseURL: https://sandbox-api.asonpayroll.com/api/
+}
+
+tests {
+  // every request: the server must not fail - a 5xx is a finding in the backend
+  test("no server error", function () {
+    expect(res.getStatus()).to.be.below(500);
+  });
+}
+
+docs {
+  # Ason Payroll API - Quickstart
+
+  A tutorial through a whole month, step by step.
+
+  **Start:** send "Connect" - on the first request Bruno opens the login of the sandbox. Log in with your sandbox user,
+  Bruno keeps and refreshes the token. No environment needs to be chosen, the sandbox is the default. Then run the
+  collection, or send the steps one by one.
+
+  Steps 1-6 are the Quickstart of the docs (https://docs.asonpayroll.com/quickstart): tenant, payroll, regulations,
+  company data, employee, entry data. Then the month: the missing accounts completed (7), the payroll control (8), the
+  month calculated (9), the payout (10) with its payment file (11), the payslip (12), the documents (13), the month
+  closed (14) and its summary (15).
+
+  Every run creates a new tenant - its name gets the date and time of the run and a random code.
+
+  Your own instance: create an environment with its `baseURL` and set the identity provider and the client of your
+  instance in the collection settings (Auth).
+}

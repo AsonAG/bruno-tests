@@ -1,0 +1,23 @@
+meta {
+  name: QueryCompanyCaseDocuments
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/companycases/{{companyCaseValueId}}/documents
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the police of the accident insurance", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].id).to.equal(bru.getVar("companyCaseDocumentId"));
+    expect(items[0].name).to.equal("UVG_Police.txt");
+  });
+}

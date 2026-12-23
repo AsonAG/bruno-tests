@@ -1,0 +1,32 @@
+meta {
+  name: SetTaskAttribute
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/tasks/{{createdTaskId}}/attributes/Priority
+  body: text
+  auth: inherit
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:text {
+  "\"high\""
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the attribute has the value", function () {
+    expect(res.getBody()).to.equal('"high"');
+  });
+}
+
+docs {
+  The body is a JSON string with the value of the attribute as JSON - here the text "high" (the number 3 would be "3").
+}

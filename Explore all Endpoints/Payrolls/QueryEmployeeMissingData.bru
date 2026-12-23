@@ -1,0 +1,26 @@
+meta {
+  name: QueryEmployeeMissingData
+  type: http
+  seq: 29
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/missingdata/employees
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the missing data of Allen Page", function () {
+    const allen = res.getBody().find((x) => x.id === bru.getVar("employeeId"));
+    expect(allen, "Allen Page").to.exist;
+    expect(allen.cases).to.be.an("array").that.is.not.empty;
+  });
+}
+
+docs {
+  The employees with missing data and the cases to complete - Allen Page has no contact data.
+}

@@ -1,0 +1,53 @@
+meta {
+  name: QueryWebhookMessages
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/webhooks/{{createdWebhookId}}/messages
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // an event for the webhook: a new task (TaskChanged) - then wait for its message
+  const tenant = `tenants/${bru.getVar("tenantId")}`;
+  await call("POST", `${tenant}/payrolls/${bru.getVar("payrollId")}/tasks`, { name: "Explore webhook", instruction: "Task for the webhook", scheduled: "2026-02-01T00:00:00Z" });
+  for (let i = 0; i < 20; i++) {
+    if (items((await call("GET", `${tenant}/webhooks/${bru.getVar("createdWebhookId")}/messages`)).data).length) break;
+    await bru.sleep(1000);
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the message of the event TaskChanged", function () {
+    const message = res.getBody().items.find((x) => x.eventName === "TaskChanged");
+    expect(message, "message TaskChanged").to.exist;
+    expect(message.payloadUrl).to.match(/^https:\/\/example\.org\/explore-endpoints/);
+    expect(JSON.parse(message.payload).taskId).to.be.a("string");
+  });
+}
+
+docs {
+  The messages the webhook sent. The script creates a task first - the event TaskChanged.
+}

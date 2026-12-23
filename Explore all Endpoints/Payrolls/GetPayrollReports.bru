@@ -1,0 +1,27 @@
+meta {
+  name: GetPayrollReports
+  type: http
+  seq: 25
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/reports?reportNames=WageTypesReport
+  body: none
+  auth: inherit
+}
+
+params:query {
+  reportNames: WageTypesReport
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the report by its name", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].name).to.equal("WageTypesReport");
+    expect(b[0].id).to.equal(bru.getVar("reportId"));
+  });
+}

@@ -1,0 +1,10 @@
+{
+  "version": "1",
+  "name": "Ason Payroll API - Quickstart",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git",
+    "results"
+  ]
+}

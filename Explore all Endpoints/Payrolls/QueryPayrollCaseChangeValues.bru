@@ -1,0 +1,28 @@
+meta {
+  name: QueryPayrollCaseChangeValues
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/changes/values?caseType=Company&filter=caseFieldName eq 'CH.Swissdec.CompanyAddressCity'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseType: Company
+  filter: caseFieldName eq 'CH.Swissdec.CompanyAddressCity'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the city of the company", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].value).to.equal("Luzern");
+    expect(b[0].caseChangeId).to.equal(bru.getVar("companyCaseChangeId"));
+  });
+}

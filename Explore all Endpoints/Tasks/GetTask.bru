@@ -1,0 +1,27 @@
+meta {
+  name: GetTask
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/tasks/{{createdTaskId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the task of CreateTask", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdTaskId"));
+    expect(b.category).to.be.oneOf(["Explore", "Explore changed"]);
+    expect(b.employeeId).to.equal(bru.getVar("employeeId"));
+  });
+  test("the task has the attachment of CreateTask", function () {
+    const names = (res.getBody().attachments || []).map((x) => x.name);
+    expect(names).to.include("note.txt");
+  });
+}

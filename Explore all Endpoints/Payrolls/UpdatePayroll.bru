@@ -1,0 +1,42 @@
+meta {
+  name: UpdatePayroll
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{createdPayrollId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdPayrollId}}",
+    "name": "{{createdPayrollName}} changed",
+    "divisionId": "{{createdPayrollDivisionId}}",
+    "calendarCalculationMode": "MonthCalendarDay",
+    "country": 756,
+    "language": "French",
+    "accountingStartDate": "2026-01-01T00:00:00Z"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payroll is changed", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdPayrollId"));
+    expect(b.name).to.equal(`${bru.getVar("createdPayrollName")} changed`);
+    expect(b.language).to.equal("French");
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdPayrollCreated"));
+  });
+}
+
+docs {
+  Changes the name and the language of the payroll CreatePayroll created.
+}

@@ -1,0 +1,24 @@
+meta {
+  name: GetPayroll
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the payroll Acme Ltd", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("payrollId"));
+    expect(b.name).to.equal("Acme Ltd");
+    expect(b.divisionId).to.equal(bru.getVar("divisionId"));
+    expect(b.accountingStartDate).to.equal("2026-01-01T00:00:00Z");
+  });
+}

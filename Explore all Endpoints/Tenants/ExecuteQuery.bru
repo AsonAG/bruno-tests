@@ -1,0 +1,45 @@
+meta {
+  name: ExecuteQuery
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/query
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "$type": "PayrunPeriodSummaryRequest",
+    "payrunPeriodId": "{{periodId}}"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the summary of the closed January", function () {
+    const b = res.getBody();
+    expect(b.$type).to.equal("PayrunPeriodSummaryResponse");
+    expect(b.status).to.equal("Closed");
+    expect(b.billedEmployeesCount).to.equal(1);
+  });
+  test("the documents of the month", function () {
+    const types = res.getBody().documents.map((x) => x.type);
+    ["AccountingDocument", "CumulativeJournal", "Payslip", "PaymentFile"].forEach((type) => expect(types, type).to.include(type));
+  });
+  test("every document has a link", function () {
+    res.getBody().documents.forEach((x) => {
+      expect(x.id).to.be.a("string").and.not.empty;
+      expect(x.name).to.be.a("string").and.not.empty;
+      expect(x.url).to.match(/^https?:\/\//);
+    });
+  });
+}
+
+docs {
+  The final outputs of a closed month: its status, the number of employees and the links to its documents (posting document, journal, payslips, payment file). The only query is PayrunPeriodSummaryRequest - here for the closed January of the test data.
+}

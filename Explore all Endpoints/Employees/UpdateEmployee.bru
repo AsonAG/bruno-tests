@@ -1,0 +1,42 @@
+meta {
+  name: UpdateEmployee
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{createdEmployeeId}}
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "id": "{{createdEmployeeId}}",
+    "identifier": "{{createdEmployeeIdentifier}}",
+    "firstName": "Erika",
+    "lastName": "Muster-Meier",
+    "language": "French",
+    "divisions": [],
+    "culture": "fr-CH"
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the employee is changed", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("createdEmployeeId"));
+    expect(b.lastName).to.equal("Muster-Meier");
+    expect(b.language).to.equal("French");
+  });
+  test("keeps its creation date", function () {
+    expect(res.getBody().created).to.equal(bru.getVar("createdEmployeeCreated"));
+  });
+}
+
+docs {
+  Changes the name and the language of the employee CreateEmployee created.
+}

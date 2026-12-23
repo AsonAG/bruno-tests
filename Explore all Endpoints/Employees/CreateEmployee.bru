@@ -1,0 +1,54 @@
+meta {
+  name: CreateEmployee
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/employees
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "identifier": "erika.muster@example.org",
+    "firstName": "Erika",
+    "lastName": "Muster",
+    "language": "German",
+    "divisions": [],
+    "culture": "de-CH"
+  }
+}
+
+script:pre-request {
+  const stamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const code = Math.random().toString(36).slice(2, 8).padEnd(6, "0");
+  req.setBody({ ...(req.getBody() || {}), identifier: `erika.muster.${code}@example.org` });
+}
+
+script:post-response {
+  const b = res.getBody();
+  if (res.getStatus() === 201 && b && b.id) {
+    bru.setVar("createdEmployeeId", b.id);
+    bru.setVar("createdEmployeeIdentifier", b.identifier);
+    bru.setVar("createdEmployeeCreated", b.created);
+  }
+}
+
+tests {
+  test("201 Created", function () {
+    expect(res.getStatus()).to.equal(201);
+  });
+  test("the employee of the body", function () {
+    const b = res.getBody();
+    expect(b.identifier).to.equal(req.getBody().identifier);
+    expect(b.firstName).to.equal("Erika");
+    expect(b.lastName).to.equal("Muster");
+    expect(b.divisions).to.be.empty;
+  });
+}
+
+docs {
+  Creates the employee Erika Muster - without a division: an employee in the division of the payroll would need the data of the entry before the month can be closed (payroll control).
+}

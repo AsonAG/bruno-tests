@@ -1,0 +1,59 @@
+meta {
+  name: SetPayrollWageTypeSettingAccountAssignment
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{createdPayrollId}}/wagetypemaster/settings
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "accountAssignments": {
+      "5100": {
+        "debitAccountNumber": "1091",
+        "creditAccountNumber": "5890"
+      }
+    },
+    "payrollControlling": {}
+  }
+}
+
+script:post-response {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  bru.setVar("check", "");
+  const r = await call("GET", `tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("createdPayrollId")}/wagetypemaster/settings`);
+  bru.setVar("check", JSON.stringify(r.data));
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the wage type has the accounts", function () {
+    const checked = JSON.parse(bru.getVar("check") || "null");
+    expect(checked.accountAssignments["5100"]).to.deep.equal({ debitAccountNumber: "1091", creditAccountNumber: "5890" });
+  });
+}
+
+docs {
+  Sets the accounts of the wage type 5100 of the payroll of CreatePayroll. The test reads them back.
+}

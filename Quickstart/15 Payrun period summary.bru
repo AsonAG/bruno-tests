@@ -1,7 +1,7 @@
 meta {
   name: 15 Payrun period summary
   type: http
-  seq: 15
+  seq: 16
 }
 
 post {
@@ -14,6 +14,29 @@ body:json {
   {
     "$type": "PayrunPeriodSummaryRequest",
     "payrunPeriodId": "{{qsPeriodId}}"
+  }
+}
+
+script:pre-request {
+  // the closing stores the documents in the background: this step waits until they are there (up to 2 minutes)
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const data = { $type: "PayrunPeriodSummaryRequest", payrunPeriodId: bru.getVar("qsPeriodId") };
+  for (let i = 0; i < 60; i++) {
+    let summary = null;
+    try {
+      const r = await bru.sendRequest({ method: "POST", url: `${base}/tenants/${bru.getVar("qsTenantId")}/query`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 60000 });
+      summary = r.status < 300 ? r.data : null;
+    } catch (e) {
+      summary = null;
+    }
+    const types = ((summary && summary.documents) || []).map((x) => x.type);
+    if (["AccountingDocument", "CumulativeJournal", "Payslip", "PaymentFile"].every((type) => types.includes(type))) return;
+    await bru.sleep(2000);
   }
 }
 
@@ -44,5 +67,5 @@ docs {
 
   The documents come in two waves: with closing (posting document, journal, payslips, payment file of the payout) - and
   with the finalization, which can take longer (country submission, e.g. Swissdec, and its documents). Right after
-  closing the status is `Closed`; in the sandbox the finalization is faked.
+  closing the status is `Closed` - the step waits for the first wave; in the sandbox the finalization is faked.
 }

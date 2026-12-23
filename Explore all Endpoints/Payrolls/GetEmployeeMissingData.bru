@@ -1,0 +1,22 @@
+meta {
+  name: GetEmployeeMissingData
+  type: http
+  seq: 30
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/missingdata/employees/{{employeeId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the missing data of Allen Page", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("employeeId"));
+    expect(b.cases).to.be.an("array").that.is.not.empty;
+  });
+}

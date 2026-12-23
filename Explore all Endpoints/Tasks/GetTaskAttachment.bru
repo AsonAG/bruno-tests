@@ -1,0 +1,51 @@
+meta {
+  name: GetTaskAttachment
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/tasks/{{createdTaskId}}/attachments/{{attachmentId}}
+  body: none
+  auth: inherit
+}
+
+script:pre-request {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  // the attachment of the task of CreateTask
+  const task = (await call("GET", `tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}/tasks/${bru.getVar("createdTaskId")}`)).data || {};
+  const attachment = (task.attachments || [])[0];
+  if (!attachment) throw new Error("the task of CreateTask has no attachment - the server did not keep note.txt (see GetTask)");
+  bru.setVar("attachmentId", attachment.id);
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the attachment of CreateTask", function () {
+    const disposition = res.getHeader("content-disposition") || "";
+    expect(disposition).to.contain("filename=note.txt;");
+    expect(res.getHeader("content-type")).to.contain("text/plain");
+    expect(String(res.getBody()).slice(0, 11)).to.equal("Hello World");
+  });
+}
+
+docs {
+  The attachment note.txt of the task of CreateTask. Downloads the file as it is - with the header Accept: application/json the document comes as JSON (name, contentType, content in base64).
+}

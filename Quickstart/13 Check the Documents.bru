@@ -1,7 +1,7 @@
 meta {
   name: 13 Check the Documents
   type: http
-  seq: 13
+  seq: 14
 }
 
 get {
@@ -27,7 +27,7 @@ tests {
 
 docs {
   Generates the documents of the open month - payslips, posting document, journal, ... The server generates them on
-  this request, it can take a minute. A month can only be closed with its documents (step 12).
+  this request, it can take a minute. A month can only be closed with its documents (step 14).
   
   A document with an error carries the attributes `errorCode` and `errorMessage` - e.g. the posting document when a
   wage type has no accounts (step 7). Such a month can not be closed.

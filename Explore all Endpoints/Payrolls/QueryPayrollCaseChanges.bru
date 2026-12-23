@@ -1,0 +1,32 @@
+meta {
+  name: QueryPayrollCaseChanges
+  type: http
+  seq: 14
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/changes?caseType=Company&filter=validationCaseName eq 'CH.Swissdec.CompanyOnboardingDataQuickStart'
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseType: Company
+  filter: validationCaseName eq 'CH.Swissdec.CompanyOnboardingDataQuickStart'
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the change of the company data", function () {
+    const b = res.getBody();
+    expect(b).to.have.lengthOf(1);
+    expect(b[0].id).to.equal(bru.getVar("companyCaseChangeId"));
+    expect(b[0].values).to.be.an("array").that.is.not.empty;
+  });
+}
+
+docs {
+  The case changes of the payroll - here the company data of the test data.
+}

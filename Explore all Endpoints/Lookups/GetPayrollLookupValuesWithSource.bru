@@ -1,0 +1,26 @@
+meta {
+  name: GetPayrollLookupValuesWithSource
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/lookups/AccountMaster/values
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the accounts of the chart of accounts", function () {
+    const account = res.getBody().find((x) => x.key === "1091");
+    expect(account, "account 1091").to.exist;
+    expect(account.source).to.equal("Regulation");
+  });
+}
+
+docs {
+  The values of AccountMaster or CostCenterMaster with their source: Regulation (the chart of accounts of the regulation) or Payroll (changed for the payroll).
+}

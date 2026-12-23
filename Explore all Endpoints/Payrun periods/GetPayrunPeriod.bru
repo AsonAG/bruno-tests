@@ -1,0 +1,31 @@
+meta {
+  name: GetPayrunPeriod
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the closed January with its entry", function () {
+    const b = res.getBody();
+    expect(b.periodStatus).to.equal("Closed");
+    expect(b.processingStatus).to.equal("Complete");
+    expect(b.closedAt).to.be.a("string");
+    expect(b.entries).to.have.lengthOf(1);
+    expect(b.entries[0].employeeId).to.equal(bru.getVar("employeeId"));
+    expect(b.entries[0].netWage).to.be.above(0);
+    expect(b.entries[0].paidOut).to.equal(b.entries[0].netWage);
+  });
+}
+
+docs {
+  A month with an entry per employee: gross wage, net wage, paid out and the open amount.
+}

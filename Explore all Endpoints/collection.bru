@@ -1,0 +1,89 @@
+auth {
+  mode: oauth2
+}
+
+auth:oauth2 {
+  grant_type: authorization_code
+  callback_url: http://localhost:3003
+  authorization_url: https://sandbox-uaopni.ch1.zitadel.cloud/oauth/v2/authorize
+  access_token_url: https://sandbox-uaopni.ch1.zitadel.cloud/oauth/v2/token
+  refresh_token_url: https://sandbox-uaopni.ch1.zitadel.cloud/oauth/v2/token
+  client_id: 359257521233419868
+  client_secret:
+  scope: openid profile email offline_access
+  state:
+  pkce: true
+  credentials_placement: body
+  credentials_id: credentials
+  token_placement: header
+  token_header_prefix: Bearer
+  auto_fetch_token: true
+  auto_refresh_token: true
+}
+
+
+vars:pre-request {
+  baseURL: https://sandbox-api.asonpayroll.com/api/
+}
+
+script:pre-request {
+  // The requests work with the test data of the folder "Test data" (a tenant of its own with
+  // the company Acme Ltd, the employee Allen Page and a closed January) and with the objects their folder
+  // creates (e.g. CreateTask before GetTask). A request without its ids is not sent: the error says what to
+  // send first.
+  const sendFirst = {
+    tenantId: "the folder Test data", tenantIdentifier: "the folder Test data", payrollId: "the folder Test data",
+    divisionId: "the folder Test data", employeeId: "the folder Test data", periodId: "the folder Test data",
+    entryId: "the folder Test data", payoutId: "the folder Test data", periodDocumentId: "the folder Test data",
+    entryDocumentId: "the folder Test data", companyCaseValueId: "the folder Test data",
+    companyCaseDocumentId: "the folder Test data", companyCaseChangeId: "the folder Test data",
+    employeeCaseValueId: "the folder Test data", employeeCaseDocumentId: "the folder Test data",
+    employeeCaseChangeId: "the folder Test data", reportId: "the folder Test data",
+    createdTenantId: "Tenants/CreateTenant", createdTenantIdentifier: "Tenants/CreateTenant",
+    createdEmployeeId: "Employees/CreateEmployee", createdEmployeeIdentifier: "Employees/CreateEmployee",
+    createdPayrollDivisionId: "Payrolls/CreatePayrollSimple", createdPayrollId: "Payrolls/CreatePayroll",
+    createdPayrollName: "Payrolls/CreatePayroll", createdPayoutPeriodId: "Payrun periods/CreatePayout",
+    copiedWageType: "WageTypes/CopyWageType", createdTaskId: "Tasks/CreateTask", createdTaskName: "Tasks/CreateTask",
+    createdPayoutId: "Payrun periods/CreatePayout", createdDivisionId: "Divisions/CreateDivision",
+    createdDivisionName: "Divisions/CreateDivision", createdUserId: "Users/CreateUser",
+    createdUserIdentifier: "Users/CreateUser", createdMembershipId: "User Memberships/CreateUserMembership",
+    invitationId: "User Memberships/InviteUser", createdWebhookId: "Webhooks/CreateWebhook"
+  };
+  const body = req.getBody();
+  const text = `${req.getUrl()} ${typeof body === "string" ? body : JSON.stringify(body || "")}`;
+  const missing = [...new Set([...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]))]
+    .filter((name) => sendFirst[name] && !bru.getVar(name));
+  if (missing.length) {
+    const first = [...new Set(missing.map((name) => sendFirst[name]))].join(" and ");
+    throw new Error(`send ${first} first - ${missing.join(", ")} not set yet`);
+  }
+}
+
+tests {
+  // every request: the server must not fail - a 5xx is a finding in the backend
+  test("no server error", function () {
+    expect(res.getStatus()).to.be.below(500);
+  });
+}
+
+docs {
+  # Ason Payroll API - Explore all Endpoints
+
+  Every endpoint of the API Reference (https://docs.asonpayroll.com/api), one folder per tag, with test data. Every
+  request tests the status and the content of its answer.
+
+  **Start:** send "Connect" - on the first request Bruno opens the login of the sandbox. Log in with your sandbox user,
+  Bruno keeps and refreshes the token. No environment needs to be chosen, the sandbox is the default. Then run the
+  folder "Test data", or the whole collection.
+
+  "Test data" creates a tenant of its own - "Explore Endpoints <date time> <code>" - with the company Acme Ltd, the
+  employee Allen Page and a closed January (the data of the Quickstart). Every run creates a new one. Then every
+  request can be sent on its own.
+
+  The requests that change something work on objects of their own: CreateTask creates the task that GetTask, UpdateTask
+  and DeleteTask use, CreatePayroll the payroll of UpdatePayroll, and so on. A request whose objects are missing is not
+  sent - the error says what to send first.
+
+  Your own instance: create an environment with its `baseURL` and set the identity provider and the client of your
+  instance in the collection settings (Auth).
+}

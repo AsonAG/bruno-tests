@@ -1,0 +1,27 @@
+meta {
+  name: QueryCompanyCaseValues
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/companycases?caseFieldName=CH.Swissdec.CompanyAddressCity
+  body: none
+  auth: inherit
+}
+
+params:query {
+  caseFieldName: CH.Swissdec.CompanyAddressCity
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the city of the company", function () {
+    const items = res.getBody().items;
+    expect(items).to.have.lengthOf(1);
+    expect(items[0].value).to.equal("Luzern");
+    expect(items[0].caseName).to.equal("CH.Swissdec.CompanyOnboardingDataQuickStart");
+  });
+}

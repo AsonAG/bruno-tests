@@ -1,0 +1,26 @@
+meta {
+  name: GetPayrunPeriodEntryRelevantEventValues
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/payrunperiods/{{periodId}}/entries/{{entryId}}/relevantEventValues
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the case values of Allen Page in January", function () {
+    const b = res.getBody();
+    expect(b).to.be.an("array").that.is.not.empty;
+    expect(b.map((x) => x.caseFieldName)).to.include("CH.Swissdec.EmployeeEntryDate");
+  });
+}
+
+docs {
+  The case values that are relevant for the entry of an employee in the month.
+}

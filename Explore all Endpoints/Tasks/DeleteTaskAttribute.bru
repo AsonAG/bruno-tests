@@ -1,0 +1,43 @@
+meta {
+  name: DeleteTaskAttribute
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/tasks/{{createdTaskId}}/attributes/Priority
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const value = (name) => {
+    const v = bru.interpolate(`{{${name}}}`);
+    return v && v !== `{{${name}}}` ? String(v) : "";
+  };
+  const base = value("baseURL").replace(/\/+$/, "");
+  const token = value("accessToken") || bru.getOauth2CredentialVar("$oauth2.credentials.access_token") || "";
+  const call = async (method, path, data) => {
+    try {
+      return await bru.sendRequest({ method, url: `${base}/${path}`, headers: { Authorization: `Bearer ${token}` }, data, timeout: 120000 });
+    } catch (e) {
+      // an answer 4xx/5xx: Bruno in the safe mode keeps only its status, the developer mode the whole response
+      if (e && e.response) return e.response;
+      return { status: (e && Number(e.status)) || 0, data: e && e.message };
+    }
+  };
+  const items = (d) => (Array.isArray(d) ? d : (d && d.items) || []);
+  bru.setVar("check", "");
+  const r = await call("GET", `tenants/${bru.getVar("tenantId")}/payrolls/${bru.getVar("payrollId")}/tasks/${bru.getVar("createdTaskId")}/attributes/Priority`);
+  bru.setVar("check", JSON.stringify({ status: r.status }));
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the attribute is gone", function () {
+    const checked = JSON.parse(bru.getVar("check") || "null");
+    expect(checked.status).to.equal(404);
+  });
+}

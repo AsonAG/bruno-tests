@@ -1,0 +1,38 @@
+meta {
+  name: BuildPayrollCaseSet
+  type: http
+  seq: 13
+}
+
+post {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/cases/sets/CH.Swissdec.CompanyData
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "case": {
+      "caseName": "CH.Swissdec.CompanyData",
+      "values": []
+    }
+  }
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the case with the values of the company", function () {
+    const b = res.getBody();
+    expect(b.name).to.equal("CH.Swissdec.CompanyData");
+    expect(b.caseType).to.equal("Company");
+    const contact = b.fields.find((x) => x.name === "CH.Swissdec.ContactPersonName");
+    expect(contact, "CH.Swissdec.ContactPersonName").to.exist;
+    expect(contact.value).to.equal("Hans Muster");
+  });
+}
+
+docs {
+  Builds a case the way the app shows it: its fields with the current values (here the contact person of the company data). Nothing is stored.
+}

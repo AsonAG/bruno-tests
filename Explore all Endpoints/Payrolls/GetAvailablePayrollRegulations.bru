@@ -1,0 +1,27 @@
+meta {
+  name: GetAvailablePayrollRegulations
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseURL}}regulations/available
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the Swiss regulation with its accounting documents", function () {
+    const swiss = res.getBody().find((x) => x.name === "CH.Swissdec");
+    expect(swiss, "CH.Swissdec").to.exist;
+    expect(swiss.accountingDocument.map((x) => x.name)).to.include("AccountingDocument1");
+    expect(swiss.accountingData.map((x) => x.name)).to.include("CH.AccountingDataKMU");
+  });
+}
+
+docs {
+  The regulations a payroll can get (SetPayrollRegulations).
+}

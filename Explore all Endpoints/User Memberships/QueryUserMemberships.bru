@@ -1,0 +1,22 @@
+meta {
+  name: QueryUserMemberships
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/user_memberships
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the membership of CreateUserMembership", function () {
+    const membership = res.getBody().items.find((x) => x.id === bru.getVar("createdMembershipId"));
+    expect(membership, "membership").to.exist;
+    expect(membership.userId).to.equal(bru.getVar("memberUserId"));
+  });
+}

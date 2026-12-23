@@ -1,0 +1,23 @@
+meta {
+  name: GetEmployeeCaseValue
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/employees/{{employeeId}}/cases/{{employeeCaseValueId}}
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the value with the payslip of January", function () {
+    const b = res.getBody();
+    expect(b.id).to.equal(bru.getVar("employeeCaseValueId"));
+    expect(b.caseFieldName).to.equal("CH.Swissdec.EmployeeDocumentPayslip");
+    expect(b.employeeId).to.equal(bru.getVar("employeeId"));
+  });
+}

@@ -1,0 +1,23 @@
+meta {
+  name: GetPayrollRegulations
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseURL}}tenants/{{tenantId}}/payrolls/{{payrollId}}/regulations
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("200 OK", function () {
+    expect(res.getStatus()).to.equal(200);
+  });
+  test("the regulations of the test data", function () {
+    const b = res.getBody();
+    expect(b.countryRegulation).to.equal("CH.Swissdec");
+    expect(b.accountingDocument).to.equal("AccountingDocument1");
+    expect(b.accountingData).to.equal("CH.AccountingDataKMU");
+  });
+}
